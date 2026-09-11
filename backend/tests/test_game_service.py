@@ -2,7 +2,7 @@
 
 import unittest
 
-from src.services.game_service import GameService
+from backend.src.services.game_service import GameService
 
 
 class GameServiceTests(unittest.TestCase):
@@ -22,6 +22,11 @@ class GameServiceTests(unittest.TestCase):
         games = self.service.list_games(price_range="\u514d\u8d39")
         self.assertTrue(games)
         self.assertTrue(all(game.price == 0 for game in games))
+
+    def test_tag_filter_only_returns_matching_tag(self) -> None:
+        games = self.service.list_games(tag="\u79d1\u5e7b")
+        self.assertTrue(games)
+        self.assertTrue(all("\u79d1\u5e7b" in game.tags for game in games))
 
 
 if __name__ == "__main__":

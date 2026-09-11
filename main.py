@@ -1,7 +1,7 @@
-"""Application entry point."""
+"""Start the local game data service and open the browser dashboard."""
 
-from src.ui.app import GameDataApp
+from backend.app import run_server
 
 
 if __name__ == "__main__":
-    GameDataApp().mainloop()
+    run_server()

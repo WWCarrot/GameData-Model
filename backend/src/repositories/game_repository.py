@@ -3,13 +3,13 @@
 import json
 from pathlib import Path
 
-from src.models.game import Game
+from backend.src.models.game import Game
 
 
 class GameRepository:
     def __init__(self, data_path: Path | None = None) -> None:
-        project_root = Path(__file__).resolve().parents[2]
-        self._data_path = data_path or project_root / "data" / "games.json"
+        backend_root = Path(__file__).resolve().parents[2]
+        self._data_path = data_path or backend_root / "data" / "games.json"
 
     def get_all(self) -> list[Game]:
         with self._data_path.open("r", encoding="utf-8") as source:

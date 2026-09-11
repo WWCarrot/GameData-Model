@@ -2,8 +2,8 @@
 
 from collections import Counter
 
-from src.models.game import Game
-from src.repositories.game_repository import GameRepository
+from backend.src.models.game import Game
+from backend.src.repositories.game_repository import GameRepository
 
 
 class GameService:
@@ -17,6 +17,7 @@ class GameService:
         platform: str = "\u5168\u90e8\u5e73\u53f0",
         price_range: str = "\u5168\u90e8\u4ef7\u683c",
         sort_by: str = "\u8bc4\u5206\u4ece\u9ad8\u5230\u4f4e",
+        tag: str = "\u5168\u90e8\u6807\u7b7e",
     ) -> list[Game]:
         games = self._repository.get_all()
         keyword = keyword.strip().casefold()
@@ -26,6 +27,8 @@ class GameService:
             games = [game for game in games if game.genre == genre]
         if platform != "\u5168\u90e8\u5e73\u53f0":
             games = [game for game in games if platform in game.platforms]
+        if tag != "\u5168\u90e8\u6807\u7b7e":
+            games = [game for game in games if tag in game.tags]
         games = self._filter_by_price(games, price_range)
 
         if sort_by == "\u4ef7\u683c\u4ece\u4f4e\u5230\u9ad8":

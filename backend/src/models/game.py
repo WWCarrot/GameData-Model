@@ -12,6 +12,7 @@ class Game:
     genre: str
     price: float
     rating: float
+    review_distribution: dict[str, int]
     tags: tuple[str, ...]
     release_date: str
     developer: str
@@ -26,6 +27,7 @@ class Game:
             genre=data["genre"],
             price=float(data["price"]),
             rating=float(data["rating"]),
+            review_distribution=dict(data.get("review_distribution", {"good": 0, "medium": 0, "poor": 0})),
             tags=tuple(data["tags"]),
             release_date=data["release_date"],
             developer=data["developer"],
