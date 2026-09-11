@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: game-insight
+
+server:
+  port: 8080
+

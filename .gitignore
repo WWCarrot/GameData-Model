@@ -8,3 +8,6 @@ venv/
 # IDE files
 .idea/
 .vscode/
+
+# Java build output
+target/

@@ -12,6 +12,24 @@ py main.py
 
 服务启动后会自动打开 `http://127.0.0.1:8000`。关闭运行命令窗口或按 `Ctrl+C` 可以停止服务。
 
+## Java 版迁移进度
+
+项目正在迁移到 Java 21 和 Spring Boot 3.5.9。当前 Java 版已提供基础健康检查接口，原 Python Web 版会保留到 Java 功能完成并通过验收。
+
+运行 Java 测试：
+
+```powershell
+mvn test
+```
+
+启动 Java 服务：
+
+```powershell
+mvn spring-boot:run
+```
+
+启动后可访问 `http://127.0.0.1:8080/api/health`。完整迁移方案见 `docs/java_architecture.md`，数据库设计见 `docs/database_design.md`。
+
 ## 项目结构
 
 ```text
