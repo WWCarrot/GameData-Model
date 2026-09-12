@@ -1,5 +1,6 @@
 package com.gameinsight.health;
 
+import com.gameinsight.common.api.ApiResponse;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -9,11 +10,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class HealthController {
 
     @GetMapping
-    public HealthResponse health() {
-        return new HealthResponse("ok", "game-insight");
+    public ApiResponse<HealthResponse> health() {
+        return ApiResponse.success(new HealthResponse("ok", "game-insight"));
     }
 
     public record HealthResponse(String status, String application) {
     }
 }
-

@@ -14,7 +14,7 @@ py main.py
 
 ## Java 版迁移进度
 
-项目正在迁移到 Java 21 和 Spring Boot 3.5.9。当前 Java 版已提供基础健康检查接口，原 Python Web 版会保留到 Java 功能完成并通过验收。
+项目正在迁移到 Java 21 和 Spring Boot 3.5.9。当前 Java 版已提供健康检查、游戏数据导入、分页筛选、排序、详情、参数校验和 OpenAPI 文档，原 Python Web 版会保留到 Java 功能完成并通过验收。
 
 运行 Java 测试：
 
@@ -28,7 +28,15 @@ mvn test
 mvn spring-boot:run
 ```
 
-启动后可访问 `http://127.0.0.1:8080/api/health`。完整迁移方案见 `docs/java_architecture.md`，数据库设计见 `docs/database_design.md`。
+默认使用内存 H2 数据库，并自动导入 `backend/data/games.json` 中的60条游戏数据。启动后可访问：
+
+- 健康检查：`http://127.0.0.1:8080/api/health`
+- 游戏列表：`http://127.0.0.1:8080/api/games`
+- Swagger UI：`http://127.0.0.1:8080/swagger-ui.html`
+
+使用 MySQL 时，先在 `game_insight` 数据库中执行 `src/main/resources/db/schema.sql`，再设置 `DB_USERNAME`、`DB_PASSWORD` 等环境变量并激活 `mysql` Profile。应用只会在 `games` 表为空时导入演示数据，不会覆盖已有游戏。
+
+完整迁移方案见 `docs/java_architecture.md`，数据库设计见 `docs/database_design.md`，Java接口约定见 `docs/java_api_contract.md`。
 
 ## 项目结构
 

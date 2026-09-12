@@ -1,0 +1,39 @@
+package com.gameinsight.game.mapper;
+
+import com.gameinsight.game.domain.Game;
+import com.gameinsight.game.dto.GameQueryRequest;
+import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Insert;
+import org.apache.ibatis.annotations.Options;
+import org.apache.ibatis.annotations.Param;
+
+import java.util.List;
+
+@Mapper
+public interface GameMapper {
+
+    long countAll();
+
+    long countByQuery(@Param("query") GameQueryRequest query);
+
+    List<Game> findPage(
+            @Param("query") GameQueryRequest query,
+            @Param("offset") int offset
+    );
+
+    Game findByCode(@Param("gameCode") String gameCode);
+
+    @Insert("""
+            INSERT INTO games (
+                game_code, name, genre_id, price, rating,
+                good_review_percent, medium_review_percent, poor_review_percent,
+                release_date, developer, description
+            ) VALUES (
+                #{gameCode}, #{name}, #{genreId}, #{price}, #{rating},
+                #{goodReviewPercent}, #{mediumReviewPercent}, #{poorReviewPercent},
+                #{releaseDate}, #{developer}, #{description}
+            )
+            """)
+    @Options(useGeneratedKeys = true, keyProperty = "id")
+    void insert(Game game);
+}

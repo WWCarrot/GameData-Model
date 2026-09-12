@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.gameinsight.game.mapper.GameMapper">
+
+    <sql id="queryConditions">
+        <where>
+            <if test="query.keyword != null and query.keyword != ''">
+                AND (
+                    LOWER(g.name) LIKE CONCAT('%', LOWER(#{query.keyword}), '%')
+                    OR LOWER(g.description) LIKE CONCAT('%', LOWER(#{query.keyword}), '%')
+                    OR EXISTS (
+                        SELECT 1
+                        FROM game_tags keyword_gt
+                        JOIN tags keyword_t ON keyword_t.id = keyword_gt.tag_id
+                        WHERE keyword_gt.game_id = g.id
+                          AND LOWER(keyword_t.name) LIKE CONCAT('%', LOWER(#{query.keyword}), '%')
+                    )
+                )
+            </if>
+            <if test="query.genre != null and query.genre != ''">
+                AND ge.name = #{query.genre}
+            </if>
+            <if test="query.platform != null and query.platform != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM game_platforms filter_gp
+                    JOIN platforms filter_p ON filter_p.id = filter_gp.platform_id
+                    WHERE filter_gp.game_id = g.id AND filter_p.name = #{query.platform}
+                )
+            </if>
+            <if test="query.tag != null and query.tag != ''">
+                AND EXISTS (
+                    SELECT 1
+                    FROM game_tags filter_gt
+                    JOIN tags filter_t ON filter_t.id = filter_gt.tag_id
+                    WHERE filter_gt.game_id = g.id AND filter_t.name = #{query.tag}
+                )
+            </if>
+            <if test="query.priceMin != null">
+                AND g.price &gt;= #{query.priceMin}
+            </if>
+            <if test="query.priceMax != null">
+                AND g.price &lt;= #{query.priceMax}
+            </if>
+        </where>
+    </sql>
+
+    <sql id="gameColumns">
+        g.id,
+        g.game_code,
+        g.name,
+        g.genre_id,
+        ge.name AS genre_name,
+        g.price,
+        g.rating,
+        g.good_review_percent,
+        g.medium_review_percent,
+        g.poor_review_percent,
+        g.release_date,
+        g.developer,
+        g.description,
+        g.created_at,
+        g.updated_at
+    </sql>
+
+    <select id="countAll" resultType="long">
+        SELECT COUNT(*) FROM games
+    </select>
+
+    <select id="countByQuery" resultType="long">
+        SELECT COUNT(*)
+        FROM games g
+        JOIN genres ge ON ge.id = g.genre_id
+        <include refid="queryConditions"/>
+    </select>
+
+    <select id="findPage" resultType="com.gameinsight.game.domain.Game">
+        SELECT <include refid="gameColumns"/>
+        FROM games g
+        JOIN genres ge ON ge.id = g.genre_id
+        <include refid="queryConditions"/>
+        ORDER BY
+        <choose>
+            <when test="query.sort == 'price_asc'">g.price ASC, g.rating DESC</when>
+            <when test="query.sort == 'name_asc'">g.name ASC</when>
+            <when test="query.sort == 'release_date_desc'">g.release_date DESC, g.rating DESC</when>
+            <otherwise>g.rating DESC, g.price ASC</otherwise>
+        </choose>
+        LIMIT #{query.size} OFFSET #{offset}
+    </select>
+
+    <select id="findByCode" resultType="com.gameinsight.game.domain.Game">
+        SELECT <include refid="gameColumns"/>
+        FROM games g
+        JOIN genres ge ON ge.id = g.genre_id
+        WHERE g.game_code = #{gameCode}
+    </select>
+</mapper>

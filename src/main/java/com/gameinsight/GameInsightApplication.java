@@ -10,4 +10,3 @@ public class GameInsightApplication {
         SpringApplication.run(GameInsightApplication.class, args);
     }
 }
-
