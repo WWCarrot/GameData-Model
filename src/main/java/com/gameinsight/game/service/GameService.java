@@ -64,7 +64,7 @@ public class GameService {
         }
     }
 
-    private List<GameResponse> toResponses(List<Game> games) {
+    public List<GameResponse> toResponses(List<Game> games) {
         if (games.isEmpty()) {
             return List.of();
         }

@@ -12,3 +12,7 @@ spring:
 app:
   data-initialization:
     enabled: true
+
+security:
+  jwt:
+    secret: game-insight-test-secret-only-for-automated-tests-2026

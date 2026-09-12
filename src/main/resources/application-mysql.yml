@@ -12,3 +12,6 @@ app:
   data-initialization:
     enabled: ${GAME_DATA_INITIALIZATION_ENABLED:true}
 
+security:
+  jwt:
+    secret: ${JWT_SECRET}

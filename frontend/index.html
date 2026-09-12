@@ -14,6 +14,13 @@
     h1 { margin: 5px 0 0; font-size: 27px; letter-spacing: 0; }
     .header p { margin: 5px 0 0; color: #b9c8da; font-size: 13px; }
     .legend-note { display: flex; gap: 18px; color: #d9e3ed; font-size: 13px; }
+    .header-tools { display: grid; justify-items: end; gap: 10px; }
+    .auth-form, .auth-user { display: flex; align-items: center; gap: 7px; }
+    .auth-form input { width: 128px; height: 31px; border: 1px solid #51627c; background: #23304d; color: #fff; padding: 0 8px; font: 12px inherit; }
+    .auth-form input::placeholder { color: #aebbd0; }
+    .auth-form button, .auth-user button, .personal-actions button { height: 31px; border: 0; padding: 0 11px; background: #0f8b8d; color: #fff; cursor: pointer; font: 12px inherit; }
+    .auth-form .secondary, .auth-user button { background: #4f5f78; }
+    .auth-message { min-height: 16px; color: #f4c27a; font-size: 12px; }
     .dot { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 50%; }
     main { max-width: 1480px; margin: 0 auto; padding: 26px 34px 36px; }
     .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
@@ -50,13 +57,25 @@
     .detail-item span { display: block; color: #778592; font-size: 12px; }
     .detail-item strong { display: block; margin-top: 3px; color: #34495e; font-size: 13px; font-weight: 600; }
     .description { margin: 14px 0 0; padding-top: 14px; border-top: 1px solid #e8eef2; color: #4c5b66; font-size: 13px; line-height: 1.7; }
+    .personal-actions { display: flex; align-items: center; gap: 8px; margin-top: 16px; padding-top: 14px; border-top: 1px solid #e8eef2; }
+    .personal-actions input { width: 76px; height: 31px; border: 1px solid #cbd6de; padding: 0 7px; }
+    .personal-actions .favorite.active { background: #e65045; }
+    .detail-feedback { min-height: 18px; margin-top: 8px; color: #087779; font-size: 12px; }
+    .recommendations { margin-bottom: 18px; }
+    .recommendation-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 0 20px 20px; }
+    .recommendation-card { min-height: 106px; border: 1px solid #dce5ea; background: #f8fafb; padding: 12px; cursor: pointer; }
+    .recommendation-card:hover { border-color: #2a9d8f; }
+    .recommendation-card strong { display: block; color: #16213e; font-size: 14px; }
+    .recommendation-card span { display: block; margin-top: 6px; color: #087779; font-size: 12px; }
+    .recommendation-empty { grid-column: 1 / -1; padding: 18px 0; color: #6b7785; font-size: 13px; }
     .chart-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, .55fr); gap: 18px; }
     .chart-panel { min-height: 490px; }
     .chart { width: 100%; height: 400px; }
     .ring-panel { min-height: 430px; }
     .ring-chart { height: 330px; }
     .chart-tip { padding: 0 20px 4px; color: #6b7785; font-size: 12px; }
-    @media (max-width: 1180px) { .summary { grid-template-columns: repeat(2, 1fr); } .workspace, .chart-grid { grid-template-columns: 1fr; } }
+    [hidden] { display: none !important; }
+    @media (max-width: 1180px) { .summary { grid-template-columns: repeat(2, 1fr); } .workspace, .chart-grid { grid-template-columns: 1fr; } .recommendation-list { grid-template-columns: repeat(2, 1fr); } }
   </style>
 </head>
 <body>
@@ -66,10 +85,23 @@
       <h1>游戏数据总览</h1>
       <p>在同一页面查看游戏详情与图表；点击游戏可切换为该游戏的玩家评分系统。</p>
     </div>
-    <div class="legend-note">
-      <span><i class="dot" style="background:#e65045"></i>好评</span>
-      <span><i class="dot" style="background:#3a86ff"></i>中等</span>
-      <span><i class="dot" style="background:#9ca3af"></i>差评</span>
+    <div class="header-tools">
+      <div class="legend-note">
+        <span><i class="dot" style="background:#e65045"></i>好评</span>
+        <span><i class="dot" style="background:#3a86ff"></i>中等</span>
+        <span><i class="dot" style="background:#9ca3af"></i>差评</span>
+      </div>
+      <div id="guestAuth" class="auth-form">
+        <input id="authUsername" autocomplete="username" placeholder="用户名（3-30位）">
+        <input id="authPassword" type="password" autocomplete="current-password" placeholder="密码（至少8位）">
+        <button id="loginButton" type="button">登录</button>
+        <button id="registerButton" class="secondary" type="button">注册</button>
+      </div>
+      <div id="userAuth" class="auth-user" hidden>
+        <span>已登录：<strong id="currentUsername"></strong></span>
+        <button id="logoutButton" type="button">退出</button>
+      </div>
+      <div id="authMessage" class="auth-message"></div>
     </div>
   </header>
   <main>
@@ -107,6 +139,13 @@
       </article>
     </section>
 
+    <section class="panel recommendations">
+      <div class="panel-head"><div><h2>为你推荐</h2><p>综合收藏、评分、浏览行为与游戏内容生成，并展示推荐理由。</p></div></div>
+      <div id="recommendationList" class="recommendation-list">
+        <div class="recommendation-empty">登录后可获得个性化推荐。</div>
+      </div>
+    </section>
+
     <section class="chart-grid">
       <article class="panel chart-panel">
         <div class="panel-head"><div><h2>推荐游戏指标对比</h2><p>点击折线上的数据点，也可以切换右侧评分系统。</p></div></div>
@@ -121,6 +160,90 @@
   </main>
   <script>
     let games = [];
+    let authSession = loadSession();
+    let favoriteIds = new Set();
+
+    function loadSession() {
+      try {
+        return JSON.parse(localStorage.getItem('gameInsightSession'));
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function apiRequest(path, options = {}) {
+      const headers = new Headers(options.headers || {});
+      if (options.body) headers.set('Content-Type', 'application/json');
+      if (authSession?.accessToken) headers.set('Authorization', `Bearer ${authSession.accessToken}`);
+      const response = await fetch(path, { ...options, headers });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.message || `请求失败（${response.status}）`);
+      return payload.data;
+    }
+
+    function renderAuthState() {
+      document.querySelector('#guestAuth').hidden = Boolean(authSession);
+      document.querySelector('#userAuth').hidden = !authSession;
+      document.querySelector('#currentUsername').textContent = authSession?.user?.username || '';
+    }
+
+    async function authenticate(action) {
+      const username = document.querySelector('#authUsername').value.trim();
+      const password = document.querySelector('#authPassword').value;
+      const message = document.querySelector('#authMessage');
+      message.textContent = '正在处理...';
+      try {
+        authSession = await apiRequest(`/api/auth/${action}`, {
+          method: 'POST', body: JSON.stringify({ username, password })
+        });
+        localStorage.setItem('gameInsightSession', JSON.stringify(authSession));
+        window.location.reload();
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    }
+
+    function setupAuth() {
+      renderAuthState();
+      document.querySelector('#loginButton').addEventListener('click', () => authenticate('login'));
+      document.querySelector('#registerButton').addEventListener('click', () => authenticate('register'));
+      document.querySelector('#authPassword').addEventListener('keydown', event => {
+        if (event.key === 'Enter') authenticate('login');
+      });
+      document.querySelector('#logoutButton').addEventListener('click', () => {
+        localStorage.removeItem('gameInsightSession');
+        authSession = null;
+        window.location.reload();
+      });
+      document.querySelector('#recommendationList').addEventListener('click', event => {
+        const card = event.target.closest('[data-game-name]');
+        if (card) window.location.search = new URLSearchParams({ keyword: card.dataset.gameName }).toString();
+      });
+    }
+
+    async function refreshPersonalData() {
+      const list = document.querySelector('#recommendationList');
+      if (!authSession) {
+        favoriteIds = new Set();
+        list.innerHTML = '<div class="recommendation-empty">登录后可获得个性化推荐。</div>';
+        return;
+      }
+      try {
+        const [favorites, recommendations] = await Promise.all([
+          apiRequest('/api/favorites'),
+          apiRequest('/api/recommendations?limit=10')
+        ]);
+        favoriteIds = new Set(favorites.map(game => game.id));
+        list.innerHTML = recommendations.length ? recommendations.map(item => `
+          <div class="recommendation-card" data-game-name="${item.game.name}">
+            <strong>${item.game.name}</strong>
+            <span>匹配分 ${item.matchScore} · ${item.reason}</span>
+          </div>
+        `).join('') : '<div class="recommendation-empty">暂时没有更多可推荐的游戏。</div>';
+      } catch (error) {
+        list.innerHTML = `<div class="recommendation-empty">${error.message}</div>`;
+      }
+    }
 
     function populateSelect(element, values, defaultLabel, selectedValue) {
       element.innerHTML = `<option value="">${defaultLabel}</option>${values.map(value => `<option value="${value}">${value}</option>`).join('')}`;
@@ -151,16 +274,15 @@
     }
 
     async function initializeDashboard() {
+      setupAuth();
       const query = new URLSearchParams(window.location.search);
-      const queryText = query.toString();
-      const response = await fetch(`/api/games${queryText ? `?${queryText}` : ''}`);
-      if (!response.ok) throw new Error('游戏数据请求失败');
-      const payload = await response.json();
-      games = payload.data.items;
-      const allGamesResponse = await fetch('/api/games');
-      if (!allGamesResponse.ok) throw new Error('筛选条件请求失败');
-      const allGamesPayload = await allGamesResponse.json();
-      setupFilters(allGamesPayload.data.items, query);
+      const apiQuery = new URLSearchParams(query);
+      apiQuery.set('page', '1');
+      apiQuery.set('size', '100');
+      const page = await apiRequest(`/api/games?${apiQuery}`);
+      games = page.items;
+      const allGames = await apiRequest('/api/games?size=100');
+      setupFilters(allGames.items, query);
       if (!games.length) {
         document.querySelector('#total').textContent = '0';
         document.querySelector('#pcTotal').textContent = '0';
@@ -169,6 +291,7 @@
         document.querySelector('#gamesBody').innerHTML = '<tr><td colspan="5">没有符合当前筛选条件的游戏。</td></tr>';
         document.querySelector('#detailSubtitle').textContent = '没有筛选结果';
         document.querySelector('#detailBody').innerHTML = '<div class="empty">请调整搜索条件后重新查询。</div>';
+        await refreshPersonalData();
         return;
       }
     const palette = { good: '#e65045', medium: '#3a86ff', poor: '#9ca3af' };
@@ -226,7 +349,54 @@
           <div class="detail-item"><span>好评率</span><strong>${selectedGame.review_distribution.good}%</strong></div>
         </div>
         <p class="description">${selectedGame.description}</p>
+        ${authSession ? `
+          <div class="personal-actions">
+            <button id="favoriteAction" class="favorite ${favoriteIds.has(selectedGame.id) ? 'active' : ''}" type="button">
+              ${favoriteIds.has(selectedGame.id) ? '取消收藏' : '加入收藏'}
+            </button>
+            <input id="ratingScore" type="number" min="1" max="10" step="0.1" placeholder="1-10分">
+            <button id="ratingAction" type="button">提交评分</button>
+          </div>
+          <div id="detailFeedback" class="detail-feedback"></div>
+        ` : '<div class="personal-actions">登录后可收藏、评分并获得个性化推荐。</div>'}
       `;
+      if (authSession) {
+        document.querySelector('#favoriteAction').addEventListener('click', toggleFavorite);
+        document.querySelector('#ratingAction').addEventListener('click', submitRating);
+      }
+    }
+
+    async function toggleFavorite() {
+      const isFavorite = favoriteIds.has(selectedGame.id);
+      const feedback = document.querySelector('#detailFeedback');
+      try {
+        await apiRequest(`/api/favorites/${selectedGame.id}`, { method: isFavorite ? 'DELETE' : 'POST' });
+        if (isFavorite) favoriteIds.delete(selectedGame.id); else favoriteIds.add(selectedGame.id);
+        await refreshPersonalData();
+        renderDetail();
+        document.querySelector('#detailFeedback').textContent = isFavorite ? '已取消收藏' : '收藏成功';
+      } catch (error) {
+        feedback.textContent = error.message;
+      }
+    }
+
+    async function submitRating() {
+      const input = document.querySelector('#ratingScore');
+      const feedback = document.querySelector('#detailFeedback');
+      const score = Number(input.value);
+      if (!Number.isFinite(score) || score < 1 || score > 10) {
+        feedback.textContent = '请输入 1 到 10 之间的评分';
+        return;
+      }
+      try {
+        await apiRequest(`/api/games/${selectedGame.id}/ratings`, {
+          method: 'POST', body: JSON.stringify({ score })
+        });
+        feedback.textContent = '评分已保存，推荐结果已更新';
+        await refreshPersonalData();
+      } catch (error) {
+        feedback.textContent = error.message;
+      }
     }
 
     const lineChart = echarts.init(document.querySelector('#lineChart'));
@@ -275,8 +445,12 @@
       }, true);
     }
 
-    function selectGame(game) {
-      selectedGame = game;
+    async function selectGame(game) {
+      try {
+        selectedGame = await apiRequest(`/api/games/${game.id}`);
+      } catch (_) {
+        selectedGame = game;
+      }
       renderTable();
       renderDetail();
       updateRatingChart();
@@ -284,7 +458,7 @@
 
     document.querySelector('#gamesBody').addEventListener('click', event => {
       const row = event.target.closest('tr[data-id]');
-      if (row) selectGame(games.find(game => game.id === row.dataset.id));
+      if (row) void selectGame(games.find(game => game.id === row.dataset.id));
     });
     document.querySelector('#resetOverview').addEventListener('click', () => {
       selectedGame = null;
@@ -293,8 +467,9 @@
       updateRatingChart();
     });
     lineChart.on('click', params => {
-      if (typeof params.dataIndex === 'number') selectGame(games[params.dataIndex]);
+      if (typeof params.dataIndex === 'number') void selectGame(games[params.dataIndex]);
     });
+    await refreshPersonalData();
     renderTable();
     renderDetail();
     updateRatingChart();
@@ -304,7 +479,7 @@
     initializeDashboard().catch(() => {
       document.querySelector('#gamesBody').innerHTML = '<tr><td colspan="5">游戏数据加载失败，请确认后端服务已经启动。</td></tr>';
       document.querySelector('#detailSubtitle').textContent = '数据请求失败';
-      document.querySelector('#detailBody').innerHTML = '<div class="empty">请通过 main.py 或 start.bat 启动项目，再访问此页面。</div>';
+      document.querySelector('#detailBody').innerHTML = '<div class="empty">请通过 mvn spring-boot:run 启动 Java 项目，再访问 http://127.0.0.1:8080。</div>';
     });
   </script>
 </body>

@@ -14,7 +14,7 @@ py main.py
 
 ## Java 版迁移进度
 
-项目正在迁移到 Java 21 和 Spring Boot 3.5.9。当前 Java 版已提供健康检查、游戏数据导入、分页筛选、排序、详情、参数校验和 OpenAPI 文档，原 Python Web 版会保留到 Java 功能完成并通过验收。
+项目正在迁移到 Java 21 和 Spring Boot 3.5.9。当前 Java 版已提供游戏查询、注册登录、JWT 鉴权、收藏、评分、行为记录和可解释的个性化推荐，原 Python Web 版暂时保留用于迁移对照。
 
 运行 Java 测试：
 
@@ -32,11 +32,14 @@ mvn spring-boot:run
 
 - 健康检查：`http://127.0.0.1:8080/api/health`
 - 游戏列表：`http://127.0.0.1:8080/api/games`
+- 数据看板：`http://127.0.0.1:8080/`
 - Swagger UI：`http://127.0.0.1:8080/swagger-ui.html`
 
-使用 MySQL 时，先在 `game_insight` 数据库中执行 `src/main/resources/db/schema.sql`，再设置 `DB_USERNAME`、`DB_PASSWORD` 等环境变量并激活 `mysql` Profile。应用只会在 `games` 表为空时导入演示数据，不会覆盖已有游戏。
+看板可以直接注册和登录。用户名由3～30位字母、数字或下划线组成，密码至少8位；登录后可收藏、评分并查看随行为更新的推荐结果。
 
-完整迁移方案见 `docs/java_architecture.md`，数据库设计见 `docs/database_design.md`，Java接口约定见 `docs/java_api_contract.md`。
+使用 MySQL 时，先在 `game_insight` 数据库中执行 `src/main/resources/db/schema.sql`，再设置 `DB_USERNAME`、`DB_PASSWORD`、至少32字节的 `JWT_SECRET` 等环境变量并激活 `mysql` Profile。应用只会在 `games` 表为空时导入演示数据，不会覆盖已有游戏。
+
+完整迁移方案见 `docs/java_architecture.md`，数据库设计见 `docs/database_design.md`，Java接口约定见 `docs/java_api_contract.md`，推荐规则见 `docs/recommendation_design.md`。
 
 ## 项目结构
 

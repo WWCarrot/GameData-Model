@@ -2,15 +2,17 @@
 
 ## 1. 当前范围
 
-本阶段只设计游戏目录需要的五张表：
+当前数据库包含游戏目录和用户个性化功能需要的表：
 
 - `genres`：游戏类型。
 - `games`：游戏主体信息。
 - `platforms`：游戏平台。
 - `game_platforms`：游戏与平台的多对多关系。
 - `tags`、`game_tags`：标签及游戏与标签的多对多关系。
-
-用户、收藏、评分和行为数据将在对应功能开发前单独设计，避免提前产生无用字段。
+- `app_users`：账号、BCrypt 密码摘要和角色。
+- `user_favorites`：用户收藏的游戏。
+- `user_ratings`：用户对游戏的1～10分评分，同一用户对同一游戏只保留一条当前评分。
+- `user_behaviors`：浏览、收藏和评分行为时间线。
 
 ## 2. 关系
 
@@ -18,6 +20,9 @@
 genres 1 ─── N games
 games  N ─── N platforms   (game_platforms)
 games  N ─── N tags        (game_tags)
+app_users N ─── N games    (user_favorites)
+app_users N ─── N games    (user_ratings)
+app_users 1 ─── N user_behaviors N ─── 1 games
 ```
 
 ## 3. 关键设计说明
@@ -30,6 +35,7 @@ games  N ─── N tags        (game_tags)
 - 类型、平台和标签独立建表，避免使用逗号分隔字符串。
 - 中间表使用联合主键，天然防止重复关联。
 - `created_at` 和 `updated_at` 用于审计数据变化。
+- 收藏和评分使用用户与游戏联合主键，避免重复记录。
+- 行为表保留多次事件，供推荐算法按近期偏好计算。
 
 可执行建表脚本位于 `src/main/resources/db/schema.sql`。当前脚本只定义结构，不会自动连接或修改本机 MySQL。
-

@@ -97,4 +97,11 @@
         JOIN genres ge ON ge.id = g.genre_id
         WHERE g.game_code = #{gameCode}
     </select>
+
+    <select id="findAll" resultType="com.gameinsight.game.domain.Game">
+        SELECT <include refid="gameColumns"/>
+        FROM games g
+        JOIN genres ge ON ge.id = g.genre_id
+        ORDER BY g.rating DESC, g.price ASC
+    </select>
 </mapper>

@@ -58,3 +58,45 @@ GET /api/games/game-001
 ```
 
 游戏使用 `game-001` 格式的稳定业务编号，而不是数据库自增主键。
+
+## 注册与登录
+
+```text
+POST /api/auth/register
+POST /api/auth/login
+Content-Type: application/json
+
+{"username":"demo_user","password":"password123"}
+```
+
+成功后 `data.accessToken` 返回有效期2小时的 JWT。以下个人接口必须携带：
+
+```text
+Authorization: Bearer <accessToken>
+```
+
+密码只保存 BCrypt 摘要，不通过接口返回。重复用户名返回 HTTP 409，登录凭据错误返回 HTTP 401。
+
+## 收藏与评分
+
+```text
+GET    /api/favorites
+POST   /api/favorites/game-001
+DELETE /api/favorites/game-001
+
+POST /api/games/game-001/ratings
+{"score":9.5}
+```
+
+评分范围为1～10，最多一位小数；重复评分会更新原记录。
+
+## 行为与推荐
+
+登录用户查看游戏详情、收藏或评分时会记录行为：
+
+```text
+GET /api/behaviors?limit=20
+GET /api/recommendations?limit=10
+```
+
+推荐响应包含 `game`、0～100范围内的 `matchScore` 和可展示的 `reason`。没有个人行为时按游戏综合评分进行冷启动推荐。

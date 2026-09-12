@@ -13,3 +13,6 @@ app:
   data-initialization:
     enabled: true
 
+security:
+  jwt:
+    secret: game-insight-local-secret-change-before-production-2026

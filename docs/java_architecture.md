@@ -7,7 +7,7 @@ Java 版将逐步替代当前 Python 本地服务，但在 Java 功能验收完�
 
 ## 2. 当前进度
 
-第 0～9 步已经完成以下内容：
+第 0～15 步已经完成以下内容：
 
 - 保存 Python Web 版 Git 安全点。
 - 确定 Java 技术栈、模块边界和接口方向。
@@ -18,8 +18,12 @@ Java 版将逐步替代当前 Python 本地服务，但在 Java 功能验收完�
 - 将60条 JSON 游戏数据校验并导入空数据库。
 - 实现筛选、排序、详情、统一异常和参数校验。
 - 提供 Swagger/OpenAPI 文档及自动化测试。
+- 将现有 HTML、JavaScript 和 ECharts 看板交由 Spring Boot 提供，并接入 Java API。
+- 建立用户、收藏、评分和行为数据模型。
+- 使用 Spring Security、BCrypt 和 JWT 实现无状态注册登录。
+- 实现收藏、评分、最近行为查询和可解释的内容推荐。
 
-用户、权限、收藏、评分、行为记录、Redis 和推荐算法将在后续步骤实现。尚未实现的功能不使用占位接口冒充。
+看板统计、Redis、管理员功能和部署将在后续步骤实现。尚未实现的功能不使用占位接口冒充。
 
 ## 3. 技术栈
 
@@ -28,10 +32,10 @@ Java 版将逐步替代当前 Python 本地服务，但在 Java 功能验收完�
 | 语言 | Java 21 | Java 后端主语言 |
 | Web 框架 | Spring Boot 3.5 | REST API 与应用生命周期 |
 | 构建工具 | Maven | 依赖、测试与打包 |
-| 数据访问 | MyBatis（后续接入） | SQL 与对象映射 |
+| 数据访问 | MyBatis | SQL 与对象映射 |
 | 数据库 | MySQL 8 | 持久化游戏和用户数据 |
 | 缓存 | Redis（后续接入） | 热门数据与统计缓存 |
-| 安全 | Spring Security + JWT（后续接入） | 登录与权限控制 |
+| 安全 | Spring Security + BCrypt + JWT | 登录与权限控制 |
 | 测试 | JUnit 5 + MockMvc | 单元测试与接口测试 |
 | 前端 | 现有 HTML / JavaScript / ECharts | 数据列表、详情与图表 |
 
@@ -45,7 +49,7 @@ Java 版将逐步替代当前 Python 本地服务，但在 Java 功能验收完�
 - 浏览、搜索和筛选游戏。
 - 查看游戏详情与公开统计数据。
 
-### 登录用户（后续）
+### 登录用户
 
 - 收藏游戏、提交评分、查看个人记录。
 - 获取基于类型、标签、平台和行为的推荐结果。
@@ -103,11 +107,12 @@ com.gameinsight
 | GET | `/api/health` | 健康检查 | 当前阶段 |
 | GET | `/api/games` | 分页、筛选、排序 | 第 7 步 |
 | GET | `/api/games/{id}` | 游戏详情 | 第 7 步 |
-| POST | `/api/auth/register` | 用户注册 | 第 12 步 |
-| POST | `/api/auth/login` | 用户登录 | 第 12 步 |
-| GET/POST/DELETE | `/api/favorites` | 收藏管理 | 第 13 步 |
-| POST | `/api/games/{id}/ratings` | 用户评分 | 第 13 步 |
-| GET | `/api/recommendations` | 个性化推荐 | 第 15 步 |
+| POST | `/api/auth/register` | 用户注册 | 第 12 步（已完成） |
+| POST | `/api/auth/login` | 用户登录 | 第 12 步（已完成） |
+| GET/POST/DELETE | `/api/favorites` | 收藏管理 | 第 13 步（已完成） |
+| POST | `/api/games/{id}/ratings` | 用户评分 | 第 13 步（已完成） |
+| GET | `/api/behaviors` | 最近行为 | 第 14 步（已完成） |
+| GET | `/api/recommendations` | 个性化推荐 | 第 15 步（已完成） |
 | GET | `/api/statistics/overview` | 看板统计 | 第 16 步 |
 
 查询参数和响应字段使用稳定的英文标识，不把“全部类型”等界面中文作为后端协议值。

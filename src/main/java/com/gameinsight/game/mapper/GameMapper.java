@@ -23,6 +23,8 @@ public interface GameMapper {
 
     Game findByCode(@Param("gameCode") String gameCode);
 
+    List<Game> findAll();
+
     @Insert("""
             INSERT INTO games (
                 game_code, name, genre_id, price, rating,
