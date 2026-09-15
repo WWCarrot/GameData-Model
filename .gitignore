@@ -11,3 +11,6 @@ venv/
 
 # Java build output
 target/
+
+# Local deployment secrets
+.env

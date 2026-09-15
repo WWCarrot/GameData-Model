@@ -68,6 +68,21 @@
     .recommendation-card strong { display: block; color: #16213e; font-size: 14px; }
     .recommendation-card span { display: block; margin-top: 6px; color: #087779; font-size: 12px; }
     .recommendation-empty { grid-column: 1 / -1; padding: 18px 0; color: #6b7785; font-size: 13px; }
+    .platform-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 0 20px 20px; }
+    .platform-stat { padding: 12px; background: #f8fafb; border-left: 3px solid #2a9d8f; }
+    .platform-stat strong { display: block; color: #16213e; font-size: 20px; }
+    .platform-stat span { color: #6b7785; font-size: 12px; }
+    .personal-center { margin-bottom: 18px; }
+    .personal-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 14px; padding: 0 20px 20px; }
+    .personal-box { min-height: 80px; padding: 13px; background: #f8fafb; color: #4c5b66; font-size: 13px; line-height: 1.8; }
+    .admin-panel { margin-bottom: 18px; }
+    .admin-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; padding: 0 20px 20px; }
+    .admin-form input, .admin-form textarea { width: 100%; min-width: 0; border: 1px solid #cbd6de; padding: 8px; font: 12px inherit; }
+    .admin-form textarea { grid-column: span 2; resize: vertical; }
+    .admin-actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+    .admin-actions button { height: 32px; border: 0; padding: 0 13px; background: #0f8b8d; color: #fff; cursor: pointer; }
+    .admin-actions .danger { background: #d94841; }
+    .admin-feedback { color: #087779; font-size: 12px; }
     .chart-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(300px, .55fr); gap: 18px; }
     .chart-panel { min-height: 490px; }
     .chart { width: 100%; height: 400px; }
@@ -112,6 +127,16 @@
       <div class="metric"><div id="topGenre" class="value">-</div><div class="label">热门类型</div></div>
     </section>
 
+    <section class="panel recommendations">
+      <div class="panel-head"><div><h2>平台运行统计</h2><p>统计接口可使用本地内存缓存，也可在部署环境切换到 Redis。</p></div></div>
+      <div class="platform-stats">
+        <div class="platform-stat"><strong id="statGames">-</strong><span>游戏总数</span></div>
+        <div class="platform-stat"><strong id="statUsers">-</strong><span>注册用户</span></div>
+        <div class="platform-stat"><strong id="statFavorites">-</strong><span>收藏记录</span></div>
+        <div class="platform-stat"><strong id="statBehaviors">-</strong><span>行为记录</span></div>
+      </div>
+    </section>
+
     <section class="workspace">
       <article class="panel">
         <div class="panel-head">
@@ -144,6 +169,39 @@
       <div id="recommendationList" class="recommendation-list">
         <div class="recommendation-empty">登录后可获得个性化推荐。</div>
       </div>
+    </section>
+
+    <section id="personalCenter" class="panel personal-center" hidden>
+      <div class="panel-head"><div><h2>个人中心</h2><p>查看收藏数量与最近操作记录。</p></div></div>
+      <div class="personal-grid">
+        <div id="favoriteSummary" class="personal-box"></div>
+        <div id="behaviorSummary" class="personal-box"></div>
+      </div>
+    </section>
+
+    <section id="adminPanel" class="panel admin-panel" hidden>
+      <div class="panel-head"><div><h2>管理员游戏维护</h2><p>选择游戏可自动带入表单；业务编号必须使用 game-000 格式。</p></div></div>
+      <form id="adminGameForm" class="admin-form">
+        <input id="adminGameCode" required pattern="game-[0-9]{3}" placeholder="业务编号 game-099">
+        <input id="adminGameName" required placeholder="游戏名称">
+        <input id="adminGenre" required placeholder="类型">
+        <input id="adminDeveloper" required placeholder="开发商">
+        <input id="adminPlatforms" required placeholder="平台，使用英文逗号分隔">
+        <input id="adminTags" required placeholder="标签，使用英文逗号分隔">
+        <input id="adminPrice" required type="number" min="0" step="0.01" placeholder="价格">
+        <input id="adminRating" required type="number" min="0" max="10" step="0.1" placeholder="评分">
+        <input id="adminGood" required type="number" min="0" max="100" placeholder="好评百分比">
+        <input id="adminMedium" required type="number" min="0" max="100" placeholder="中评百分比">
+        <input id="adminPoor" required type="number" min="0" max="100" placeholder="差评百分比">
+        <input id="adminReleaseDate" required type="date">
+        <textarea id="adminDescription" required rows="3" placeholder="游戏简介"></textarea>
+        <div class="admin-actions">
+          <button id="adminCreate" type="button">新增</button>
+          <button id="adminUpdate" type="button">修改</button>
+          <button id="adminDelete" class="danger" type="button">删除</button>
+          <span id="adminFeedback" class="admin-feedback"></span>
+        </div>
+      </form>
     </section>
 
     <section class="chart-grid">
@@ -181,10 +239,17 @@
       return payload.data;
     }
 
+    function escapeHtml(value) {
+      const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+      return String(value).replace(/[&<>"']/g, character => entities[character]);
+    }
+
     function renderAuthState() {
       document.querySelector('#guestAuth').hidden = Boolean(authSession);
       document.querySelector('#userAuth').hidden = !authSession;
       document.querySelector('#currentUsername').textContent = authSession?.user?.username || '';
+      document.querySelector('#personalCenter').hidden = !authSession;
+      document.querySelector('#adminPanel').hidden = authSession?.user?.role !== 'ADMIN';
     }
 
     async function authenticate(action) {
@@ -219,6 +284,9 @@
         const card = event.target.closest('[data-game-name]');
         if (card) window.location.search = new URLSearchParams({ keyword: card.dataset.gameName }).toString();
       });
+      document.querySelector('#adminCreate').addEventListener('click', () => saveAdminGame('create'));
+      document.querySelector('#adminUpdate').addEventListener('click', () => saveAdminGame('update'));
+      document.querySelector('#adminDelete').addEventListener('click', deleteAdminGame);
     }
 
     async function refreshPersonalData() {
@@ -229,24 +297,114 @@
         return;
       }
       try {
-        const [favorites, recommendations] = await Promise.all([
+        const [favorites, recommendations, behaviors] = await Promise.all([
           apiRequest('/api/favorites'),
-          apiRequest('/api/recommendations?limit=10')
+          apiRequest('/api/recommendations?limit=10'),
+          apiRequest('/api/behaviors?limit=8')
         ]);
         favoriteIds = new Set(favorites.map(game => game.id));
+        document.querySelector('#favoriteSummary').innerHTML = `<strong>已收藏 ${favorites.length} 款</strong><br>${favorites.slice(0, 5).map(game => escapeHtml(game.name)).join('、') || '还没有收藏游戏'}`;
+        const behaviorNames = { VIEW: '浏览', FAVORITE: '收藏', RATING: '评分' };
+        document.querySelector('#behaviorSummary').innerHTML = behaviors.length
+          ? behaviors.map(item => `${escapeHtml(behaviorNames[item.type] || item.type)} · ${escapeHtml(item.gameName)}`).join('<br>')
+          : '还没有个人行为记录';
         list.innerHTML = recommendations.length ? recommendations.map(item => `
-          <div class="recommendation-card" data-game-name="${item.game.name}">
-            <strong>${item.game.name}</strong>
-            <span>匹配分 ${item.matchScore} · ${item.reason}</span>
+          <div class="recommendation-card" data-game-name="${escapeHtml(item.game.name)}">
+            <strong>${escapeHtml(item.game.name)}</strong>
+            <span>匹配分 ${item.matchScore} · ${escapeHtml(item.reason)}</span>
           </div>
         `).join('') : '<div class="recommendation-empty">暂时没有更多可推荐的游戏。</div>';
       } catch (error) {
-        list.innerHTML = `<div class="recommendation-empty">${error.message}</div>`;
+        list.innerHTML = `<div class="recommendation-empty">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    async function loadPlatformStats() {
+      try {
+        const stats = await apiRequest('/api/statistics/overview');
+        document.querySelector('#statGames').textContent = stats.totalGames;
+        document.querySelector('#statUsers').textContent = stats.totalUsers;
+        document.querySelector('#statFavorites').textContent = stats.totalFavorites;
+        document.querySelector('#statBehaviors').textContent = stats.totalBehaviors;
+      } catch (_) {
+        ['statGames', 'statUsers', 'statFavorites', 'statBehaviors'].forEach(id => {
+          document.querySelector(`#${id}`).textContent = '-';
+        });
+      }
+    }
+
+    function fillAdminForm(game) {
+      if (authSession?.user?.role !== 'ADMIN' || !game) return;
+      document.querySelector('#adminGameCode').value = game.id;
+      document.querySelector('#adminGameName').value = game.name;
+      document.querySelector('#adminGenre').value = game.genre;
+      document.querySelector('#adminDeveloper').value = game.developer;
+      document.querySelector('#adminPlatforms').value = game.platforms.join(',');
+      document.querySelector('#adminTags').value = game.tags.join(',');
+      document.querySelector('#adminPrice').value = game.price;
+      document.querySelector('#adminRating').value = game.rating;
+      document.querySelector('#adminGood').value = game.review_distribution.good;
+      document.querySelector('#adminMedium').value = game.review_distribution.medium;
+      document.querySelector('#adminPoor').value = game.review_distribution.poor;
+      document.querySelector('#adminReleaseDate').value = game.release_date;
+      document.querySelector('#adminDescription').value = game.description;
+    }
+
+    function adminPayload() {
+      const splitNames = value => [...new Set(value.split(/[,，]/).map(item => item.trim()).filter(Boolean))];
+      return {
+        gameCode: document.querySelector('#adminGameCode').value.trim(),
+        name: document.querySelector('#adminGameName').value.trim(),
+        genre: document.querySelector('#adminGenre').value.trim(),
+        developer: document.querySelector('#adminDeveloper').value.trim(),
+        platforms: splitNames(document.querySelector('#adminPlatforms').value),
+        tags: splitNames(document.querySelector('#adminTags').value),
+        price: Number(document.querySelector('#adminPrice').value),
+        rating: Number(document.querySelector('#adminRating').value),
+        reviewDistribution: {
+          good: Number(document.querySelector('#adminGood').value),
+          medium: Number(document.querySelector('#adminMedium').value),
+          poor: Number(document.querySelector('#adminPoor').value)
+        },
+        releaseDate: document.querySelector('#adminReleaseDate').value,
+        description: document.querySelector('#adminDescription').value.trim()
+      };
+    }
+
+    async function saveAdminGame(action) {
+      const form = document.querySelector('#adminGameForm');
+      const feedback = document.querySelector('#adminFeedback');
+      if (!form.reportValidity()) return;
+      const payload = adminPayload();
+      const path = action === 'create' ? '/api/admin/games' : `/api/admin/games/${payload.gameCode}`;
+      try {
+        await apiRequest(path, { method: action === 'create' ? 'POST' : 'PUT', body: JSON.stringify(payload) });
+        feedback.textContent = action === 'create' ? '新增成功，正在刷新' : '修改成功，正在刷新';
+        setTimeout(() => window.location.reload(), 500);
+      } catch (error) {
+        feedback.textContent = error.message;
+      }
+    }
+
+    async function deleteAdminGame() {
+      const gameCode = document.querySelector('#adminGameCode').value.trim();
+      const feedback = document.querySelector('#adminFeedback');
+      if (!/^game-[0-9]{3}$/.test(gameCode)) {
+        feedback.textContent = '请先填写正确的游戏业务编号';
+        return;
+      }
+      if (!window.confirm(`确认删除 ${gameCode}？`)) return;
+      try {
+        await apiRequest(`/api/admin/games/${gameCode}`, { method: 'DELETE' });
+        feedback.textContent = '删除成功，正在刷新';
+        setTimeout(() => window.location.href = '/', 500);
+      } catch (error) {
+        feedback.textContent = error.message;
       }
     }
 
     function populateSelect(element, values, defaultLabel, selectedValue) {
-      element.innerHTML = `<option value="">${defaultLabel}</option>${values.map(value => `<option value="${value}">${value}</option>`).join('')}`;
+      element.innerHTML = `<option value="">${escapeHtml(defaultLabel)}</option>${values.map(value => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join('')}`;
       element.value = selectedValue || '';
     }
 
@@ -275,6 +433,7 @@
 
     async function initializeDashboard() {
       setupAuth();
+      await loadPlatformStats();
       const query = new URLSearchParams(window.location.search);
       const apiQuery = new URLSearchParams(query);
       apiQuery.set('page', '1');
@@ -305,7 +464,7 @@
     const genres = games.reduce((counts, game) => {
       counts[game.genre] = (counts[game.genre] || 0) + 1;
       return counts;
-    }, {});
+    }, Object.create(null));
     const topGenre = Object.entries(genres).sort((left, right) => right[1] - left[1])[0]?.[0] || '-';
     document.querySelector('#total').textContent = games.length;
     document.querySelector('#pcTotal').textContent = games.filter(game => game.platforms.includes('电脑')).length;
@@ -322,8 +481,8 @@
     function priceText(price) { return price === 0 ? '免费' : `¥${price}`; }
     function renderTable() {
       document.querySelector('#gamesBody').innerHTML = games.map(game => `
-        <tr data-id="${game.id}" class="${selectedGame?.id === game.id ? 'selected' : ''}">
-          <td>${game.name}</td><td>${game.genre}</td><td>${game.platforms.join(' / ')}</td>
+        <tr data-id="${escapeHtml(game.id)}" class="${selectedGame?.id === game.id ? 'selected' : ''}">
+          <td>${escapeHtml(game.name)}</td><td>${escapeHtml(game.genre)}</td><td>${game.platforms.map(escapeHtml).join(' / ')}</td>
           <td class="rating">${game.rating.toFixed(1)}</td><td>${priceText(game.price)}</td>
         </tr>
       `).join('');
@@ -339,16 +498,16 @@
       }
       subtitle.textContent = '已选择：' + selectedGame.name;
       body.innerHTML = `
-        <h3 class="detail-title">${selectedGame.name}</h3>
-        <div class="detail-meta">${selectedGame.genre}　|　${priceText(selectedGame.price)}　|　评分 ${selectedGame.rating.toFixed(1)}</div>
-        <div class="chips">${selectedGame.tags.map(tag => `<span class="chip">${tag}</span>`).join('')}</div>
+        <h3 class="detail-title">${escapeHtml(selectedGame.name)}</h3>
+        <div class="detail-meta">${escapeHtml(selectedGame.genre)}　|　${priceText(selectedGame.price)}　|　评分 ${selectedGame.rating.toFixed(1)}</div>
+        <div class="chips">${selectedGame.tags.map(tag => `<span class="chip">${escapeHtml(tag)}</span>`).join('')}</div>
         <div class="detail-grid">
-          <div class="detail-item"><span>游戏平台</span><strong>${selectedGame.platforms.join(' / ')}</strong></div>
-          <div class="detail-item"><span>开发商</span><strong>${selectedGame.developer}</strong></div>
-          <div class="detail-item"><span>发售日期</span><strong>${selectedGame.release_date}</strong></div>
+          <div class="detail-item"><span>游戏平台</span><strong>${selectedGame.platforms.map(escapeHtml).join(' / ')}</strong></div>
+          <div class="detail-item"><span>开发商</span><strong>${escapeHtml(selectedGame.developer)}</strong></div>
+          <div class="detail-item"><span>发售日期</span><strong>${escapeHtml(selectedGame.release_date)}</strong></div>
           <div class="detail-item"><span>好评率</span><strong>${selectedGame.review_distribution.good}%</strong></div>
         </div>
-        <p class="description">${selectedGame.description}</p>
+        <p class="description">${escapeHtml(selectedGame.description)}</p>
         ${authSession ? `
           <div class="personal-actions">
             <button id="favoriteAction" class="favorite ${favoriteIds.has(selectedGame.id) ? 'active' : ''}" type="button">
@@ -454,6 +613,7 @@
       renderTable();
       renderDetail();
       updateRatingChart();
+      fillAdminForm(selectedGame);
     }
 
     document.querySelector('#gamesBody').addEventListener('click', event => {

@@ -8,10 +8,16 @@ spring:
     init:
       mode: always
       schema-locations: classpath:db/schema-h2.sql
+  cache:
+    type: simple
 
 app:
   data-initialization:
     enabled: true
+  admin:
+    enabled: true
+    username: test_admin
+    password: test-admin-password
 
 security:
   jwt:

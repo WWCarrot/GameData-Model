@@ -7,10 +7,25 @@ spring:
   sql:
     init:
       mode: never
+  cache:
+    type: ${CACHE_TYPE:simple}
+    redis:
+      time-to-live: 10m
+      cache-null-values: false
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+      timeout: 2s
 
 app:
   data-initialization:
     enabled: ${GAME_DATA_INITIALIZATION_ENABLED:true}
+  admin:
+    enabled: ${ADMIN_INITIALIZATION_ENABLED:false}
+    username: ${ADMIN_USERNAME:}
+    password: ${ADMIN_PASSWORD:}
 
 security:
   jwt:

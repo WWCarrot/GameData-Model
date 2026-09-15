@@ -5,6 +5,7 @@ import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Delete;
 
 import java.util.List;
 
@@ -13,6 +14,9 @@ public interface GamePlatformMapper {
 
     @Insert("INSERT INTO game_platforms (game_id, platform_id) VALUES (#{gameId}, #{platformId})")
     void insert(@Param("gameId") long gameId, @Param("platformId") long platformId);
+
+    @Delete("DELETE FROM game_platforms WHERE game_id = #{gameId}")
+    void deleteByGameId(long gameId);
 
     @Select("""
             <script>

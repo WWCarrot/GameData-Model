@@ -1,125 +1,50 @@
-# GameInsight Java 版架构设计
+# GameInsight Java 架构
 
-## 1. 项目目标
+## 目标与完成状态
 
-GameInsight 是面向 Java 后端实习作品集的游戏数据分析与个性化推荐平台。
-Java 版将逐步替代当前 Python 本地服务，但在 Java 功能验收完成前保留 Python 版本，避免迁移期间丢失可运行基线。
+GameInsight 是面向 Java 后端实习作品集的游戏数据分析与个性化推荐平台。原 Python 服务已被 Spring Boot 3.5.9 完整替代；游戏浏览、用户体系、推荐、统计、后台管理、缓存、测试和部署配置均已实现。
 
-## 2. 当前进度
+## 技术选型
 
-第 0～15 步已经完成以下内容：
-
-- 保存 Python Web 版 Git 安全点。
-- 确定 Java 技术栈、模块边界和接口方向。
-- 建立可启动、可测试的 Spring Boot 工程。
-- 提供健康检查接口。
-- 设计游戏核心数据表及约束。
-- 实现领域模型、MyBatis Mapper 和分页查询 Service。
-- 将60条 JSON 游戏数据校验并导入空数据库。
-- 实现筛选、排序、详情、统一异常和参数校验。
-- 提供 Swagger/OpenAPI 文档及自动化测试。
-- 将现有 HTML、JavaScript 和 ECharts 看板交由 Spring Boot 提供，并接入 Java API。
-- 建立用户、收藏、评分和行为数据模型。
-- 使用 Spring Security、BCrypt 和 JWT 实现无状态注册登录。
-- 实现收藏、评分、最近行为查询和可解释的内容推荐。
-
-看板统计、Redis、管理员功能和部署将在后续步骤实现。尚未实现的功能不使用占位接口冒充。
-
-## 3. 技术栈
-
-| 类别 | 选择 | 用途 |
+| 层次 | 技术 | 作用 |
 | --- | --- | --- |
-| 语言 | Java 21 | Java 后端主语言 |
-| Web 框架 | Spring Boot 3.5 | REST API 与应用生命周期 |
-| 构建工具 | Maven | 依赖、测试与打包 |
-| 数据访问 | MyBatis | SQL 与对象映射 |
-| 数据库 | MySQL 8 | 持久化游戏和用户数据 |
-| 缓存 | Redis（后续接入） | 热门数据与统计缓存 |
-| 安全 | Spring Security + BCrypt + JWT | 登录与权限控制 |
-| 测试 | JUnit 5 + MockMvc | 单元测试与接口测试 |
-| 前端 | 现有 HTML / JavaScript / ECharts | 数据列表、详情与图表 |
+| 应用 | Java 21、Spring Boot 3.5.9 | REST API 与生命周期 |
+| 数据访问 | MyBatis | 显式 SQL、分页和聚合 |
+| 数据库 | MySQL 8 / H2 | 部署持久化 / 本地测试 |
+| 安全 | Spring Security、BCrypt、JWT | 无状态认证和 RBAC |
+| 缓存 | Spring Cache、Redis | 统计总览缓存与失败降级 |
+| 测试 | JUnit 5、MockMvc | Service、Mapper 和接口集成测试 |
+| 展示 | HTML、JavaScript、ECharts | 看板、个人中心和管理面板 |
+| 交付 | Maven、Docker Compose、GitHub Actions | 构建、编排和 CI |
 
-暂不引入 Spring Cloud、消息队列和 Elasticsearch。只有出现真实业务场景后才增加中间件。
-开发环境默认使用内存 H2，便于学习和自动化测试；`mysql` Profile 使用 MySQL 8，表结构保持一致。
-
-## 4. 角色与功能边界
-
-### 游客
-
-- 浏览、搜索和筛选游戏。
-- 查看游戏详情与公开统计数据。
-
-### 登录用户
-
-- 收藏游戏、提交评分、查看个人记录。
-- 获取基于类型、标签、平台和行为的推荐结果。
-
-### 管理员（后续）
-
-- 新增、修改和下架游戏。
-- 管理标签、平台和基础数据。
-
-## 5. 分层结构
+## 分层与模块
 
 ```text
-HTTP Request
-    ↓
-Controller     解析请求、参数校验、返回 HTTP 响应
-    ↓
-Service        业务规则、事务、推荐与统计逻辑
-    ↓
-Mapper         执行 SQL，不承载业务规则
-    ↓
-MySQL / Redis
+HTTP 请求
+  -> Controller：路由、鉴权入口、参数校验
+  -> Service：业务规则、事务、缓存、推荐
+  -> Mapper：SQL 与数据映射
+  -> H2 / MySQL；统计结果可写入 Redis
 ```
 
-Java 包按业务模块组织，而不是把所有 Controller、Service 分别堆在同一目录：
+代码按业务模块组织：`game`、`auth`、`favorite`、`rating`、`behavior`、`recommendation`、`statistics`、`admin`、`security` 和 `common`。这种结构让一次需求所涉及的 Controller、Service、Mapper 和模型尽量靠近。
 
-```text
-com.gameinsight
-|-- GameInsightApplication
-|-- common
-|   |-- api
-|   `-- exception
-|-- health
-|   `-- HealthController
-|-- game
-|   |-- controller
-|   |-- service
-|   |-- mapper
-|   |-- domain
-|   |-- dto
-|   `-- vo
-|-- user                 # 后续
-|-- behavior             # 后续
-|-- recommendation       # 后续
-`-- statistics           # 后续
-```
+## 核心业务流
 
-未进入当前开发步骤的包不提前创建空类。
+1. 空数据库启动时校验并导入60条 JSON 游戏数据。
+2. 游客可查询游戏与公开统计；用户注册后获得两小时有效的 JWT。
+3. 收藏、评分和详情访问形成行为数据，推荐服务综合类型、标签、平台偏好并返回匹配理由。
+4. 管理员通过 ADMIN 角色保护的接口维护游戏，事务同时更新主表和多对多关系。
+5. 统计总览使用缓存；注册、行为和管理员游戏变更会使缓存失效。Redis 异常由统一缓存错误处理器降级，数据库查询仍可继续。
 
-## 6. API 方向
+## 数据与安全边界
 
-所有正式业务接口使用 `/api` 前缀。计划中的主要接口如下：
+- 业务接口统一使用 `/api` 前缀和 `ApiResponse`。
+- 游戏采用 `game-001` 形式的稳定业务编号，数据库自增 ID 不暴露为协议标识。
+- 密码只保存 BCrypt 摘要，生产 JWT 密钥和管理员密码必须来自环境变量。
+- `local` Profile 使用 H2 和简单内存缓存；`mysql` Profile 可启用 MySQL 与 Redis。
+- Docker Compose 不把 MySQL、Redis 端口发布到宿主机。
 
-| 方法 | 路径 | 说明 | 阶段 |
-| --- | --- | --- | --- |
-| GET | `/api/health` | 健康检查 | 当前阶段 |
-| GET | `/api/games` | 分页、筛选、排序 | 第 7 步 |
-| GET | `/api/games/{id}` | 游戏详情 | 第 7 步 |
-| POST | `/api/auth/register` | 用户注册 | 第 12 步（已完成） |
-| POST | `/api/auth/login` | 用户登录 | 第 12 步（已完成） |
-| GET/POST/DELETE | `/api/favorites` | 收藏管理 | 第 13 步（已完成） |
-| POST | `/api/games/{id}/ratings` | 用户评分 | 第 13 步（已完成） |
-| GET | `/api/behaviors` | 最近行为 | 第 14 步（已完成） |
-| GET | `/api/recommendations` | 个性化推荐 | 第 15 步（已完成） |
-| GET | `/api/statistics/overview` | 看板统计 | 第 16 步 |
+## 有意控制的范围
 
-查询参数和响应字段使用稳定的英文标识，不把“全部类型”等界面中文作为后端协议值。
-
-## 7. 迁移原则
-
-- Java 游戏接口通过测试并与现有功能对齐前，不删除 Python 代码。
-- 前端先复用，Java 后端稳定后再决定是否引入 Vue。
-- 每个阶段只加入当期需要的依赖和代码。
-- 所有简历描述必须以实际完成、实际验证的数据为准。
+当前是适合个人简历展示的模块化单体，不引入微服务、消息队列或 Elasticsearch。若未来出现独立部署、高并发异步任务或复杂全文检索需求，再以可测量问题为依据演进。

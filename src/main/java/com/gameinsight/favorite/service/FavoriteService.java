@@ -9,6 +9,7 @@ import com.gameinsight.game.domain.Game;
 import com.gameinsight.game.mapper.GameMapper;
 import com.gameinsight.game.service.GameService;
 import com.gameinsight.game.vo.GameResponse;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import static com.gameinsight.statistics.service.StatisticsService.OVERVIEW_CACHE;
 
 @Service
 public class FavoriteService {
@@ -64,6 +67,7 @@ public class FavoriteService {
     }
 
     @Transactional
+    @CacheEvict(value = OVERVIEW_CACHE, allEntries = true)
     public FavoriteStatusResponse remove(long userId, String gameCode) {
         Game game = requireGame(gameCode);
         favoriteMapper.delete(userId, game.getId());

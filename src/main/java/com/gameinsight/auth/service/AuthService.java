@@ -10,9 +10,12 @@ import com.gameinsight.user.domain.User;
 import com.gameinsight.user.mapper.UserMapper;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Locale;
+
+import static com.gameinsight.statistics.service.StatisticsService.OVERVIEW_CACHE;
 
 @Service
 public class AuthService {
@@ -28,6 +31,7 @@ public class AuthService {
     }
 
     @Transactional
+    @CacheEvict(value = OVERVIEW_CACHE, allEntries = true)
     public AuthResponse register(AuthRequest request) {
         String username = normalizeUsername(request.username());
         if (userMapper.findByUsername(username) != null) {

@@ -6,6 +6,8 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Options;
 import org.apache.ibatis.annotations.Param;
+import org.apache.ibatis.annotations.Update;
+import org.apache.ibatis.annotations.Delete;
 
 import java.util.List;
 
@@ -38,4 +40,19 @@ public interface GameMapper {
             """)
     @Options(useGeneratedKeys = true, keyProperty = "id")
     void insert(Game game);
+
+    @Update("""
+            UPDATE games SET
+                name = #{name}, genre_id = #{genreId}, price = #{price}, rating = #{rating},
+                good_review_percent = #{goodReviewPercent},
+                medium_review_percent = #{mediumReviewPercent},
+                poor_review_percent = #{poorReviewPercent},
+                release_date = #{releaseDate}, developer = #{developer}, description = #{description},
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = #{id}
+            """)
+    void update(Game game);
+
+    @Delete("DELETE FROM games WHERE id = #{id}")
+    void delete(long id);
 }

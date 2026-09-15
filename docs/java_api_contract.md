@@ -1,102 +1,91 @@
 # GameInsight Java API
 
-Java 服务默认运行在 `http://127.0.0.1:8080`。Swagger UI 位于
-`http://127.0.0.1:8080/swagger-ui.html`，OpenAPI JSON 位于 `/v3/api-docs`。
+默认地址为 `http://127.0.0.1:8080`。Swagger UI 位于 `/swagger-ui.html`，OpenAPI JSON 位于 `/v3/api-docs`。
 
 ## 统一响应
 
-成功响应：
+成功：
 
 ```json
-{
-  "code": 0,
-  "message": "success",
-  "data": {}
-}
+{"code":0,"message":"success","data":{}}
 ```
 
-失败响应使用对应 HTTP 状态码，并在 `code` 中重复该状态码。例如游戏不存在时返回 HTTP 404：
+失败使用真实 HTTP 状态码，并在 `code` 中返回相同数值。参数错误为400，未登录为401，权限不足为403，资源不存在为404，业务冲突为409。
 
-```json
-{
-  "code": 404,
-  "message": "game not found: game-999",
-  "data": null
-}
-```
+## 公开接口
 
-## 健康检查
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/health` | 健康检查 |
+| GET | `/api/games` | 游戏分页、筛选和排序 |
+| GET | `/api/games/{gameCode}` | 游戏详情 |
+| GET | `/api/statistics/overview` | 游戏、用户和行为统计总览 |
+| POST | `/api/auth/register` | 注册并签发 JWT |
+| POST | `/api/auth/login` | 登录并签发 JWT |
 
-```text
-GET /api/health
-```
-
-## 游戏列表
+列表查询示例：
 
 ```text
 GET /api/games?page=1&size=20&keyword=动作&genre=动作冒险&platform=电脑&tag=单人&priceMin=0&priceMax=300&sort=rating_desc
 ```
 
-| 参数 | 默认值 | 约束 |
-| --- | --- | --- |
-| `page` | `1` | 1～100000 |
-| `size` | `20` | 1～100 |
-| `keyword` | 空 | 最长100字符，搜索名称、简介和标签 |
-| `genre` | 空 | 精确匹配类型 |
-| `platform` | 空 | 精确匹配平台 |
-| `tag` | 空 | 精确匹配标签 |
-| `priceMin` | 空 | 大于或等于0 |
-| `priceMax` | 空 | 大于或等于 `priceMin` |
-| `sort` | `rating_desc` | `rating_desc`、`price_asc`、`name_asc`、`release_date_desc` |
+`page` 从1开始，`size` 为1～100；`sort` 支持 `rating_desc`、`price_asc`、`name_asc`、`release_date_desc`。
 
-分页数据位于 `data.items`，同时返回 `total`、`page`、`size` 和 `totalPages`。
+注册或登录请求：
 
-## 游戏详情
-
-```text
-GET /api/games/game-001
-```
-
-游戏使用 `game-001` 格式的稳定业务编号，而不是数据库自增主键。
-
-## 注册与登录
-
-```text
-POST /api/auth/register
-POST /api/auth/login
-Content-Type: application/json
-
+```json
 {"username":"demo_user","password":"password123"}
 ```
 
-成功后 `data.accessToken` 返回有效期2小时的 JWT。以下个人接口必须携带：
+用户名为3～30位字母、数字或下划线，密码至少8位。需要登录的接口使用：
 
 ```text
 Authorization: Bearer <accessToken>
 ```
 
-密码只保存 BCrypt 摘要，不通过接口返回。重复用户名返回 HTTP 409，登录凭据错误返回 HTTP 401。
+## 登录用户接口
 
-## 收藏与评分
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| GET | `/api/favorites` | 收藏列表 |
+| POST | `/api/favorites/{gameCode}` | 添加收藏 |
+| DELETE | `/api/favorites/{gameCode}` | 取消收藏 |
+| POST | `/api/games/{gameCode}/ratings` | 新增或更新1～10分评分 |
+| GET | `/api/behaviors?limit=20` | 最近行为 |
+| GET | `/api/recommendations?limit=10` | 可解释个性化推荐 |
 
-```text
-GET    /api/favorites
-POST   /api/favorites/game-001
-DELETE /api/favorites/game-001
+评分请求示例：
 
-POST /api/games/game-001/ratings
+```json
 {"score":9.5}
 ```
 
-评分范围为1～10，最多一位小数；重复评分会更新原记录。
+## 管理员接口
 
-## 行为与推荐
+以下接口要求 JWT 中角色为 `ADMIN`：
 
-登录用户查看游戏详情、收藏或评分时会记录行为：
+| 方法 | 路径 | 说明 |
+| --- | --- | --- |
+| POST | `/api/admin/games` | 新增游戏，成功返回201 |
+| PUT | `/api/admin/games/{gameCode}` | 修改游戏 |
+| DELETE | `/api/admin/games/{gameCode}` | 删除游戏及关联数据 |
 
-```text
-GET /api/behaviors?limit=20
-GET /api/recommendations?limit=10
+新增或修改请求示例：
+
+```json
+{
+  "gameCode": "game-099",
+  "name": "示例游戏",
+  "platforms": ["电脑"],
+  "genre": "角色扮演",
+  "price": 68.00,
+  "rating": 8.8,
+  "reviewDistribution": {"good": 80, "medium": 15, "poor": 5},
+  "tags": ["单人", "剧情"],
+  "releaseDate": "2026-01-01",
+  "developer": "Example Studio",
+  "description": "用于展示接口格式的游戏。"
+}
 ```
 
-推荐响应包含 `game`、0～100范围内的 `matchScore` 和可展示的 `reason`。没有个人行为时按游戏综合评分进行冷启动推荐。
+`good`、`medium`、`poor` 均为0～100且合计必须为100；更新时路径编号必须和请求体 `gameCode` 一致。

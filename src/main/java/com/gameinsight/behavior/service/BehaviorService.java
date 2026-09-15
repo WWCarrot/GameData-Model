@@ -8,9 +8,12 @@ import com.gameinsight.common.exception.GameNotFoundException;
 import com.gameinsight.game.domain.Game;
 import com.gameinsight.game.mapper.GameMapper;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+
+import static com.gameinsight.statistics.service.StatisticsService.OVERVIEW_CACHE;
 
 @Service
 public class BehaviorService {
@@ -24,6 +27,7 @@ public class BehaviorService {
     }
 
     @Transactional
+    @CacheEvict(value = OVERVIEW_CACHE, allEntries = true)
     public void record(long userId, String gameCode, BehaviorType type) {
         Game game = gameMapper.findByCode(gameCode);
         if (game == null) {
@@ -33,6 +37,7 @@ public class BehaviorService {
     }
 
     @Transactional
+    @CacheEvict(value = OVERVIEW_CACHE, allEntries = true)
     public void record(long userId, long gameId, BehaviorType type) {
         UserBehavior behavior = new UserBehavior();
         behavior.setUserId(userId);
