@@ -164,6 +164,79 @@ class UserJourneyIntegrationTest {
                 .andExpect(jsonPath("$.data[1].role").value("ASSISTANT"));
     }
 
+    @Test
+    void shouldIsolatePersonalDataAndAdvisorConversationsBetweenUsers() throws Exception {
+        String userAAuthorization = "Bearer "
+                + tokenFrom(register("isolation_user_a", "password123").andReturn());
+        String userBAuthorization = "Bearer "
+                + tokenFrom(register("isolation_user_b", "password123").andReturn());
+
+        JsonNode userBRecommendationsBefore = responseData(mockMvc.perform(get("/api/recommendations")
+                        .header("Authorization", userBAuthorization))
+                .andExpect(status().isOk())
+                .andReturn());
+
+        mockMvc.perform(post("/api/favorites/game-001").header("Authorization", userAAuthorization))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/games/game-002/ratings")
+                        .header("Authorization", userAAuthorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"score\":9.5}"))
+                .andExpect(status().isOk());
+        mockMvc.perform(post("/api/behaviors/views")
+                        .header("Authorization", userAAuthorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"gameCode\":\"game-003\"}"))
+                .andExpect(status().isCreated());
+
+        MvcResult conversationResult = mockMvc.perform(post("/api/agent/chat")
+                        .header("Authorization", userAAuthorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"推荐适合用户A的游戏\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        long conversationId = responseData(conversationResult).path("conversationId").asLong();
+
+        mockMvc.perform(get("/api/favorites").header("Authorization", userAAuthorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].id", hasItem("game-001")));
+        mockMvc.perform(get("/api/behaviors").header("Authorization", userAAuthorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data[*].type", containsInAnyOrder("FAVORITE", "RATING", "VIEW")));
+
+        mockMvc.perform(get("/api/favorites").header("Authorization", userBAuthorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(0)));
+        mockMvc.perform(get("/api/behaviors").header("Authorization", userBAuthorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(0)));
+
+        JsonNode userBRecommendationsAfter = responseData(mockMvc.perform(get("/api/recommendations")
+                        .header("Authorization", userBAuthorization))
+                .andExpect(status().isOk())
+                .andReturn());
+        assertThat(userBRecommendationsAfter).isEqualTo(userBRecommendationsBefore);
+
+        mockMvc.perform(get("/api/agent/conversations/{id}/messages", conversationId)
+                        .header("Authorization", userBAuthorization))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+        mockMvc.perform(post("/api/agent/chat")
+                        .header("Authorization", userBAuthorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"conversationId\":%d,\"message\":\"尝试写入用户A的会话\"}"
+                                .formatted(conversationId)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value(400));
+
+        mockMvc.perform(get("/api/agent/conversations/{id}/messages", conversationId)
+                        .header("Authorization", userAAuthorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].role").value("USER"))
+                .andExpect(jsonPath("$.data[1].role").value("ASSISTANT"));
+    }
+
     private org.springframework.test.web.servlet.ResultActions register(String username, String password)
             throws Exception {
         return mockMvc.perform(post("/api/auth/register")
@@ -181,6 +254,10 @@ class UserJourneyIntegrationTest {
     private String tokenFrom(MvcResult result) throws Exception {
         JsonNode payload = objectMapper.readTree(result.getResponse().getContentAsString());
         return payload.path("data").path("accessToken").asText();
+    }
+
+    private JsonNode responseData(MvcResult result) throws Exception {
+        return objectMapper.readTree(result.getResponse().getContentAsString()).path("data");
     }
 
     private record Credentials(String username, String password) {
