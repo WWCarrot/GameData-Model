@@ -1,102 +1,119 @@
-# GameInsight 游戏数据分析与推荐平台
+# GameInsight 游戏数据分析与智能推荐平台
 
-GameInsight 是一个面向 Java 后端实习作品集的完整单体项目。系统提供游戏检索、数据看板、用户登录、收藏评分、行为记录、可解释推荐和管理员游戏管理，并支持 MySQL、Redis 与 Docker Compose 部署。
+GameInsight 是一个面向 Java 后端实习作品集的全栈项目。它覆盖游戏检索、数据看板、用户登录、收藏评分、行为采集、可解释推荐、对话式游戏顾问和后台管理，并提供 MySQL、Redis、Docker 与 CI 交付方案。
 
 ## 技术栈
 
 - Java 21、Spring Boot 3.5.9、Maven
 - Spring Security、BCrypt、JWT、RBAC
-- MyBatis、MySQL 8；本地开发和测试使用 H2
-- Spring Cache、Redis
-- JUnit 5、MockMvc、GitHub Actions
-- HTML、JavaScript、ECharts
+- MyBatis、Flyway、MySQL 8；本地开发和测试使用 H2
+- Spring Cache、Redis、Actuator、Prometheus
+- DeepSeek Responses API、受控 Tool Calling、本地规则降级 Provider
+- Vue 3、TypeScript、Vite、Pinia、Vue Router、Axios、ECharts
+- JUnit 5、MockMvc、Testcontainers、GitHub Actions
 
-## 已实现功能
+## 核心功能
 
-- 60条游戏种子数据，支持分页、关键词、类型、平台、标签、价格筛选和排序。
-- 游戏详情、公开统计总览、统一响应和统一异常处理、Swagger/OpenAPI。
-- 注册登录、JWT 无状态鉴权、BCrypt 密码摘要、USER/ADMIN 角色权限。
-- 收藏、评分、最近行为和基于类型、标签、平台偏好的可解释推荐。
-- 管理员新增、修改、删除游戏；业务变更后自动失效统计缓存。
-- Redis 不可用时缓存异常降级，不阻断数据库查询。
-- 响应式数据看板、个人中心和管理员操作面板。
-- Docker Compose 一键编排应用、MySQL 和 Redis，CI 自动运行测试。
+- 60 条游戏种子数据，支持分页、关键词、类型、平台、标签、价格筛选和排序。
+- 注册登录、JWT 无状态鉴权、BCrypt 密码摘要、USER/ADMIN 权限隔离。
+- 收藏、评分和显式浏览行为，结合类型、标签、平台偏好生成可解释推荐。
+- 游戏顾问会话与消息持久化；默认本地规则引擎可直接使用，配置密钥后切换 DeepSeek Agent。
+- Flyway 管理 H2/MySQL 双数据库版本；Redis 缓存异常时回退数据库查询。
+- 中文 Swagger、统一响应与异常、请求追踪 ID、Actuator 健康检查和 Prometheus 指标。
+- 深色响应式数据看板、游戏库、推荐、AI 顾问和个人账户页面。
+- Docker Compose 编排应用、MySQL 和 Redis，GitHub Actions 验证前后端构建。
 
-## 本地运行
+## 最简单的本地运行方式
 
-需要 Java 21 和 Maven。项目默认启用 `local` Profile，使用内存 H2，不需要先安装数据库：
+需要 Java 21、Maven、Node.js 22。直接双击 [start.bat](start.bat)，脚本会：
+
+1. 把前端依赖安装到项目内的 `frontend/node_modules`；
+2. 构建 Vue 页面；
+3. 使用本地 H2 启动 Spring Boot。
+
+启动后访问：
+
+- 主界面：`http://127.0.0.1:8080/`
+- 中文 Swagger：`http://127.0.0.1:8080/swagger-ui.html`
+- 健康检查：`http://127.0.0.1:8080/actuator/health`
+
+首次启动会从 `backend/data/games.json` 导入 60 条游戏。默认不需要安装 MySQL 或 Redis。
+
+## 手动开发与测试
 
 ```powershell
+cd frontend
+npm install
+npm run build
+cd ..
 mvn spring-boot:run
 ```
 
-也可以双击 `start.bat`。启动后访问：
-
-- 数据看板：`http://127.0.0.1:8080/`
-- 健康检查：`http://127.0.0.1:8080/api/health`
-- Swagger UI：`http://127.0.0.1:8080/swagger-ui.html`
-
-首次启动会在空数据库中导入 `backend/data/games.json` 的60条数据。ECharts 由 CDN 加载，查看图表时需要联网；后端 API 本身不依赖该 CDN。
-
-## 测试与打包
+后端测试：
 
 ```powershell
 mvn test
-mvn package
 ```
 
-测试使用独立的 H2 数据库，不会连接或修改本机 MySQL。
-
-## 管理员账号
-
-项目不内置生产管理员密码。需要管理员功能时，在启动前设置环境变量：
+前端检查：
 
 ```powershell
-$env:ADMIN_INITIALIZATION_ENABLED="true"
-$env:ADMIN_USERNAME="admin"
-$env:ADMIN_PASSWORD="请替换为至少12位的密码"
-mvn spring-boot:run
+cd frontend
+npm run build
 ```
 
-同名普通用户不会被自动提升为管理员，密码只保存 BCrypt 摘要。
+Testcontainers 用例会在 Docker 可用时验证真实 MySQL/Redis；未安装 Docker 时自动跳过，不影响 H2 测试。
+
+## A 盘依赖与缓存
+
+本项目已固定使用项目本地缓存：
+
+- Maven：`A:\GameData-Model\.cache\maven`
+- npm：`A:\GameData-Model\.cache\npm`
+- 前端依赖：`A:\GameData-Model\frontend\node_modules`
+
+这些目录已加入 `.gitignore`，不会提交到仓库。Docker 镜像和数据卷由 Docker Desktop 全局管理；首次使用 Docker 前，请先把 Docker Desktop 的磁盘镜像位置设置到 A 盘。
+
+## 启用 DeepSeek Agent
+
+默认 `AGENT_PROVIDER=local`，不需要 API Key，也不会把规则结果伪装成 AI。要切换真实 Agent API，请设置：
+
+```powershell
+$env:AGENT_PROVIDER="deepseek"
+$env:DEEPSEEK_API_KEY="你的密钥"
+$env:AGENT_MODEL="deepseek-flash"
+```
+
+默认模型是 DeepSeek 当前 Responses API 支持的 `deepseek-flash`，也可通过 `AGENT_MODEL` 覆盖。密钥只通过环境变量读取，不要写入代码、`.env.example` 或 Git。完整流程见 [Agent 设计](docs/agent_design.md)。
 
 ## Docker Compose 部署
 
-需要 Docker Desktop。先复制环境变量模板并替换所有示例密码：
+请先确认 Docker 数据目录位于 A 盘，再复制 `.env.example` 为 `.env` 并替换示例密码：
 
 ```powershell
-Copy-Item .env.example .env
 docker compose up --build -d
 ```
 
-查看状态或停止：
-
-```powershell
-docker compose ps
-docker compose down
-```
-
-MySQL 和 Redis 仅在 Compose 内部网络开放，宿主机只映射应用的 `8080` 端口。数据保存在命名卷中，`docker compose down` 不会删除数据卷。
+停止服务使用 `docker compose down`。该命令不会删除数据库数据卷。
 
 ## 项目结构
 
 ```text
 src/main/java/com/gameinsight/
-|-- admin/               管理员游戏管理
+|-- agent/               游戏顾问、Provider、会话记录
 |-- auth/                注册与登录
-|-- behavior/            用户行为
-|-- common/              统一响应、异常、配置
-|-- favorite/            收藏
-|-- game/                游戏查询与数据导入
-|-- rating/              用户评分
+|-- game/                游戏查询与种子数据导入
+|-- favorite/ rating/    收藏与评分
+|-- behavior/            显式用户行为
 |-- recommendation/      可解释推荐
-|-- security/            JWT 与访问控制
-`-- statistics/          看板统计
+|-- statistics/          看板统计
+|-- admin/ security/     后台管理与安全
+`-- common/              响应、异常、配置、请求追踪
 
-src/main/resources/      Profile、数据库脚本和 Mapper XML
-frontend/index.html      单页数据看板
-backend/data/games.json  启动种子数据
-docs/                    架构、接口、数据库、部署和简历说明
+src/main/resources/db/migration/  H2/MySQL Flyway 脚本
+frontend/src/                     Vue 3 + TypeScript 前端
+backend/data/games.json           60 条启动种子数据
+docs/                             架构、接口、部署与面试说明
 ```
 
-更完整的说明见 [架构设计](docs/java_architecture.md)、[API 文档](docs/java_api_contract.md)、[数据库设计](docs/database_design.md)、[部署说明](docs/deployment.md) 和 [简历与面试指南](docs/resume_guide.md)。
+继续阅读：[架构设计](docs/java_architecture.md)、[数据库设计](docs/database_design.md)、[部署说明](docs/deployment.md) 和 [简历与面试指南](docs/resume_guide.md)。

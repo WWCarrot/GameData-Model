@@ -21,7 +21,7 @@ import java.util.List;
 @Validated
 @RestController
 @RequestMapping("/api/recommendations")
-@Tag(name = "Recommendations", description = "Explainable personalized game recommendations")
+@Tag(name = "个性化推荐", description = "根据收藏、评分和浏览记录生成可解释推荐")
 @SecurityRequirement(name = "bearerAuth")
 public class RecommendationController {
 
@@ -32,7 +32,7 @@ public class RecommendationController {
     }
 
     @GetMapping
-    @Operation(summary = "Get personalized recommendations")
+    @Operation(summary = "获取当前用户的个性化推荐")
     public ApiResponse<List<RecommendationResponse>> recommend(
             @AuthenticationPrincipal AuthenticatedUser user,
             @RequestParam(defaultValue = "10") @Min(1) @Max(20) int limit

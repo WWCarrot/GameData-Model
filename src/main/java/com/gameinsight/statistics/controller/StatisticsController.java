@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/statistics")
-@Tag(name = "Statistics", description = "Public dashboard statistics")
+@Tag(name = "数据看板", description = "公开的游戏与用户行为聚合统计")
 public class StatisticsController {
 
     private final StatisticsService statisticsService;
@@ -21,7 +21,7 @@ public class StatisticsController {
     }
 
     @GetMapping("/overview")
-    @Operation(summary = "Get dashboard overview")
+    @Operation(summary = "获取看板总览")
     public ApiResponse<OverviewResponse> overview() {
         return ApiResponse.success(statisticsService.overview());
     }

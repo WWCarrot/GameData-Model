@@ -4,7 +4,7 @@
 
 项目根目录的 `docker-compose.yml` 编排三个服务：Spring Boot 应用、MySQL 8.4 和 Redis 7。MySQL 与 Redis 使用命名卷保存数据，只有应用的8080端口映射到宿主机。
 
-1. 安装并启动 Docker Desktop。
+1. 安装并启动 Docker Desktop，并先把 Docker 磁盘镜像位置设置到 A 盘。
 2. 复制 `.env.example` 为 `.env`。
 3. 把其中所有示例值替换为强密码，JWT 密钥至少32个随机字符。
 4. 在项目根目录运行：
@@ -14,7 +14,7 @@ docker compose up --build -d
 docker compose ps
 ```
 
-首次启动时 MySQL 会执行 `src/main/resources/db/schema.sql`，应用随后只在游戏表为空时导入种子数据。
+镜像构建会先编译 Vue 前端，再打包 Spring Boot。首次启动时 Flyway 自动执行 MySQL 版本化迁移，应用随后只在游戏表为空时导入种子数据。
 
 停止但保留数据：
 
@@ -26,7 +26,7 @@ docker compose down
 
 ## 直接连接 MySQL
 
-不使用 Docker 时，先创建 `game_insight` 数据库并执行建表脚本，再设置：
+不使用 Docker 时，只需先创建空的 `game_insight` 数据库，再设置以下环境变量；Flyway 会自动完成建表和后续升级：
 
 ```text
 SPRING_PROFILES_ACTIVE=mysql
@@ -38,6 +38,8 @@ CACHE_TYPE=simple
 ```
 
 有可用 Redis 后，将 `CACHE_TYPE` 改为 `redis`，并设置 `REDIS_HOST`、`REDIS_PORT` 和需要时的 `REDIS_PASSWORD`。Redis 暂时不可用时，缓存操作会记录警告并降级到数据库查询。
+
+如需启用 AI 游戏顾问，再额外设置 `AGENT_PROVIDER=deepseek`、`DEEPSEEK_API_KEY` 和可选的 `AGENT_MODEL`。默认 `AGENT_PROVIDER=local`，部署与测试不依赖外部模型服务。
 
 ## 生产注意事项
 

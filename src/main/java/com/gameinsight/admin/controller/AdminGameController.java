@@ -24,7 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequestMapping("/api/admin/games")
-@Tag(name = "Admin games", description = "Administrator game catalogue management")
+@Tag(name = "后台管理", description = "仅管理员可访问的游戏目录管理")
 @SecurityRequirement(name = "bearerAuth")
 public class AdminGameController {
 
@@ -36,13 +36,13 @@ public class AdminGameController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Create a game")
+    @Operation(summary = "新增游戏")
     public ApiResponse<GameResponse> create(@Valid @RequestBody AdminGameRequest request) {
         return ApiResponse.success(adminGameService.create(request));
     }
 
     @PutMapping("/{gameCode}")
-    @Operation(summary = "Update a game")
+    @Operation(summary = "更新游戏")
     public ApiResponse<GameResponse> update(
             @PathVariable @Pattern(regexp = "game-[0-9]{3}") String gameCode,
             @Valid @RequestBody AdminGameRequest request
@@ -51,7 +51,7 @@ public class AdminGameController {
     }
 
     @DeleteMapping("/{gameCode}")
-    @Operation(summary = "Delete a game")
+    @Operation(summary = "删除游戏")
     public ApiResponse<AdminDeleteResponse> delete(
             @PathVariable @Pattern(regexp = "game-[0-9]{3}") String gameCode
     ) {

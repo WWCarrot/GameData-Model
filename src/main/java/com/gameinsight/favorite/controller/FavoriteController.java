@@ -25,7 +25,7 @@ import java.util.List;
 @Validated
 @RestController
 @RequestMapping("/api/favorites")
-@Tag(name = "Favorites", description = "Authenticated user's favorite games")
+@Tag(name = "我的收藏", description = "当前登录用户的收藏管理")
 @SecurityRequirement(name = "bearerAuth")
 public class FavoriteController {
 
@@ -36,14 +36,14 @@ public class FavoriteController {
     }
 
     @GetMapping
-    @Operation(summary = "List favorites")
+    @Operation(summary = "查询收藏列表")
     public ApiResponse<List<GameResponse>> list(@AuthenticationPrincipal AuthenticatedUser user) {
         return ApiResponse.success(favoriteService.list(user.id()));
     }
 
     @PostMapping("/{gameCode}")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Add a favorite")
+    @Operation(summary = "收藏游戏")
     public ApiResponse<FavoriteStatusResponse> add(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable @Pattern(regexp = "game-[0-9]{3}") String gameCode
@@ -52,7 +52,7 @@ public class FavoriteController {
     }
 
     @DeleteMapping("/{gameCode}")
-    @Operation(summary = "Remove a favorite")
+    @Operation(summary = "取消收藏")
     public ApiResponse<FavoriteStatusResponse> remove(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable @Pattern(regexp = "game-[0-9]{3}") String gameCode

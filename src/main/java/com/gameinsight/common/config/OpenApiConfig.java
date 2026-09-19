@@ -22,7 +22,7 @@ public class OpenApiConfig {
                 ))
                 .info(new Info()
                         .title("GameInsight API")
-                        .version("0.2.0")
-                        .description("Game catalogue and personalized recommendation platform API"));
+                        .version("0.3.0")
+                        .description("游戏目录、用户行为、个性化推荐与 AI 游戏顾问 API。需要登录的接口请先获取 JWT，再点击右上角 Authorize。"));
     }
 }

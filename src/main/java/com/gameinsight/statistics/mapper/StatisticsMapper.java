@@ -1,5 +1,6 @@
 package com.gameinsight.statistics.mapper;
 
+import com.gameinsight.statistics.domain.CatalogSummary;
 import com.gameinsight.statistics.domain.NamedCount;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -9,6 +10,14 @@ import java.util.List;
 
 @Mapper
 public interface StatisticsMapper {
+
+    @Select("""
+            SELECT COUNT(*) AS total_games,
+                   COALESCE(SUM(CASE WHEN price = 0 THEN 1 ELSE 0 END), 0) AS free_games,
+                   COALESCE(ROUND(AVG(rating), 1), 0) AS average_rating
+            FROM games
+            """)
+    CatalogSummary summarizeCatalog();
 
     @Select("SELECT COUNT(*) FROM app_users")
     long countUsers();

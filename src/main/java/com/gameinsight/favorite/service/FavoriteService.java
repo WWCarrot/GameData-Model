@@ -10,13 +10,11 @@ import com.gameinsight.game.mapper.GameMapper;
 import com.gameinsight.game.service.GameService;
 import com.gameinsight.game.vo.GameResponse;
 import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static com.gameinsight.statistics.service.StatisticsService.OVERVIEW_CACHE;
 
@@ -41,27 +39,19 @@ public class FavoriteService {
     }
 
     public List<GameResponse> list(long userId) {
-        List<Long> favoriteIds = favoriteMapper.findGameIdsByUserId(userId);
-        if (favoriteIds.isEmpty()) {
-            return List.of();
-        }
-        Map<Long, Integer> order = new HashMap<>();
-        for (int index = 0; index < favoriteIds.size(); index++) {
-            order.put(favoriteIds.get(index), index);
-        }
-        List<Game> games = gameMapper.findAll().stream()
-                .filter(game -> order.containsKey(game.getId()))
-                .sorted(Comparator.comparingInt(game -> order.get(game.getId())))
-                .toList();
-        return gameService.toResponses(games);
+        return gameService.toResponses(favoriteMapper.findGamesByUserId(userId));
     }
 
     @Transactional
     public FavoriteStatusResponse add(long userId, String gameCode) {
         Game game = requireGame(gameCode);
         if (favoriteMapper.exists(userId, game.getId()) == 0) {
-            favoriteMapper.insert(userId, game.getId());
-            behaviorService.record(userId, game.getId(), BehaviorType.FAVORITE);
+            try {
+                favoriteMapper.insert(userId, game.getId());
+                behaviorService.record(userId, game.getId(), BehaviorType.FAVORITE);
+            } catch (DuplicateKeyException ignored) {
+                // Another concurrent request already created the same favorite.
+            }
         }
         return new FavoriteStatusResponse(gameCode, true);
     }

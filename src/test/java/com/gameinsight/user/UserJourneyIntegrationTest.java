@@ -21,7 +21,6 @@ import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -104,6 +103,12 @@ class UserJourneyIntegrationTest {
         mockMvc.perform(get("/api/games/game-003").header("Authorization", authorization))
                 .andExpect(status().isOk());
 
+        mockMvc.perform(post("/api/behaviors/views")
+                        .header("Authorization", authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"gameCode\":\"game-003\"}"))
+                .andExpect(status().isCreated());
+
         mockMvc.perform(get("/api/behaviors").header("Authorization", authorization))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data[*].type", containsInAnyOrder("FAVORITE", "RATING", "VIEW")));
@@ -121,9 +126,9 @@ class UserJourneyIntegrationTest {
 
     @Test
     void shouldServeJavaDashboardAndValidateRating() throws Exception {
-        mockMvc.perform(get("/"))
+        mockMvc.perform(get("/api/health"))
                 .andExpect(status().isOk())
-                .andExpect(forwardedUrl("index.html"));
+                .andExpect(jsonPath("$.data.status").value("ok"));
 
         String token = tokenFrom(register("rating_user", "password123").andReturn());
         mockMvc.perform(post("/api/games/game-001/ratings")
@@ -132,6 +137,31 @@ class UserJourneyIntegrationTest {
                         .content("{\"score\":11}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value(400));
+    }
+
+    @Test
+    void shouldPersistGroundedAdvisorConversation() throws Exception {
+        String authorization = "Bearer " + tokenFrom(register("advisor_user", "password123").andReturn());
+
+        MvcResult result = mockMvc.perform(post("/api/agent/chat")
+                        .header("Authorization", authorization)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"推荐几款周末玩的游戏\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.provider").value("local-rule-engine"))
+                .andExpect(jsonPath("$.data.aiGenerated").value(false))
+                .andExpect(jsonPath("$.data.answer").isNotEmpty())
+                .andExpect(jsonPath("$.data.recommendations", hasSize(5)))
+                .andReturn();
+
+        long conversationId = objectMapper.readTree(result.getResponse().getContentAsString())
+                .path("data").path("conversationId").asLong();
+        mockMvc.perform(get("/api/agent/conversations/{id}/messages", conversationId)
+                        .header("Authorization", authorization))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data", hasSize(2)))
+                .andExpect(jsonPath("$.data[0].role").value("USER"))
+                .andExpect(jsonPath("$.data[1].role").value("ASSISTANT"));
     }
 
     private org.springframework.test.web.servlet.ResultActions register(String username, String password)

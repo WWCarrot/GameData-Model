@@ -28,9 +28,7 @@ CREATE TABLE games (
     KEY idx_games_rating (rating),
     KEY idx_games_price (price),
     KEY idx_games_release_date (release_date),
-    CONSTRAINT fk_games_genre
-        FOREIGN KEY (genre_id) REFERENCES genres (id)
-        ON UPDATE RESTRICT ON DELETE RESTRICT,
+    CONSTRAINT fk_games_genre FOREIGN KEY (genre_id) REFERENCES genres (id),
     CONSTRAINT chk_games_price CHECK (price >= 0),
     CONSTRAINT chk_games_rating CHECK (rating >= 0 AND rating <= 10),
     CONSTRAINT chk_games_review_total CHECK (
@@ -52,12 +50,8 @@ CREATE TABLE game_platforms (
     platform_id BIGINT UNSIGNED NOT NULL,
     PRIMARY KEY (game_id, platform_id),
     KEY idx_game_platforms_platform_id (platform_id),
-    CONSTRAINT fk_game_platforms_game
-        FOREIGN KEY (game_id) REFERENCES games (id)
-        ON UPDATE RESTRICT ON DELETE CASCADE,
-    CONSTRAINT fk_game_platforms_platform
-        FOREIGN KEY (platform_id) REFERENCES platforms (id)
-        ON UPDATE RESTRICT ON DELETE RESTRICT
+    CONSTRAINT fk_game_platforms_game FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
+    CONSTRAINT fk_game_platforms_platform FOREIGN KEY (platform_id) REFERENCES platforms (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE tags (
@@ -74,12 +68,8 @@ CREATE TABLE game_tags (
     tag_id BIGINT UNSIGNED NOT NULL,
     PRIMARY KEY (game_id, tag_id),
     KEY idx_game_tags_tag_id (tag_id),
-    CONSTRAINT fk_game_tags_game
-        FOREIGN KEY (game_id) REFERENCES games (id)
-        ON UPDATE RESTRICT ON DELETE CASCADE,
-    CONSTRAINT fk_game_tags_tag
-        FOREIGN KEY (tag_id) REFERENCES tags (id)
-        ON UPDATE RESTRICT ON DELETE RESTRICT
+    CONSTRAINT fk_game_tags_game FOREIGN KEY (game_id) REFERENCES games (id) ON DELETE CASCADE,
+    CONSTRAINT fk_game_tags_tag FOREIGN KEY (tag_id) REFERENCES tags (id)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci;
 
 CREATE TABLE app_users (

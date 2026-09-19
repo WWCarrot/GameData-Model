@@ -13,6 +13,8 @@
 - `user_favorites`：用户收藏的游戏。
 - `user_ratings`：用户对游戏的1～10分评分，同一用户对同一游戏只保留一条当前评分。
 - `user_behaviors`：浏览、收藏和评分行为时间线。
+- `agent_conversations`：用户的游戏顾问会话、Provider 与外部 Session ID。
+- `agent_messages`：会话中的用户和顾问消息。
 
 ## 2. 关系
 
@@ -23,6 +25,7 @@ games  N ─── N tags        (game_tags)
 app_users N ─── N games    (user_favorites)
 app_users N ─── N games    (user_ratings)
 app_users 1 ─── N user_behaviors N ─── 1 games
+app_users 1 ─── N agent_conversations 1 ─── N agent_messages
 ```
 
 ## 3. 关键设计说明
@@ -38,4 +41,4 @@ app_users 1 ─── N user_behaviors N ─── 1 games
 - 收藏和评分使用用户与游戏联合主键，避免重复记录。
 - 行为表保留多次事件，供推荐算法按近期偏好计算。
 
-可执行建表脚本位于 `src/main/resources/db/schema.sql`。当前脚本只定义结构，不会自动连接或修改本机 MySQL。
+数据库结构由 Flyway 版本化管理：H2 脚本位于 `src/main/resources/db/migration/h2`，MySQL 脚本位于 `src/main/resources/db/migration/mysql`。应用启动时只对当前 Profile 对应的数据库执行尚未应用的迁移。

@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Validated
 @RestController
 @RequestMapping("/api/games/{gameCode}/ratings")
-@Tag(name = "Ratings", description = "Authenticated user's game ratings")
+@Tag(name = "游戏评分", description = "当前登录用户提交或更新评分")
 @SecurityRequirement(name = "bearerAuth")
 public class RatingController {
 
@@ -32,7 +32,7 @@ public class RatingController {
     }
 
     @PostMapping
-    @Operation(summary = "Create or update a rating")
+    @Operation(summary = "提交或更新评分")
     public ApiResponse<RatingResponse> rate(
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable @Pattern(regexp = "game-[0-9]{3}") String gameCode,

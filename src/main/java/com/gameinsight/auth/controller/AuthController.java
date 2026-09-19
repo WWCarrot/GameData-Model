@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/auth")
-@Tag(name = "Authentication", description = "User registration and login")
+@Tag(name = "用户认证", description = "用户注册、登录与 JWT 获取")
 public class AuthController {
 
     private final AuthService authService;
@@ -27,13 +27,13 @@ public class AuthController {
 
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Register a user")
+    @Operation(summary = "注册用户")
     public ApiResponse<AuthResponse> register(@Valid @RequestBody AuthRequest request) {
         return ApiResponse.success(authService.register(request));
     }
 
     @PostMapping("/login")
-    @Operation(summary = "Log in")
+    @Operation(summary = "用户登录")
     public ApiResponse<AuthResponse> login(@Valid @RequestBody AuthRequest request) {
         return ApiResponse.success(authService.login(request));
     }

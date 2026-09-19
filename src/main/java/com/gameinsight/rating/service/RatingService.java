@@ -9,6 +9,7 @@ import com.gameinsight.rating.domain.UserRating;
 import com.gameinsight.rating.mapper.RatingMapper;
 import com.gameinsight.rating.vo.RatingResponse;
 import org.springframework.stereotype.Service;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -34,7 +35,11 @@ public class RatingService {
         }
 
         if (ratingMapper.findOne(userId, game.getId()) == null) {
-            ratingMapper.insert(userId, game.getId(), score);
+            try {
+                ratingMapper.insert(userId, game.getId(), score);
+            } catch (DuplicateKeyException ignored) {
+                ratingMapper.update(userId, game.getId(), score);
+            }
         } else {
             ratingMapper.update(userId, game.getId(), score);
         }

@@ -12,5 +12,10 @@ venv/
 # Java build output
 target/
 
+# Project-local dependency caches and frontend build output
+.cache/
+frontend/node_modules/
+frontend/dist/
+
 # Local deployment secrets
 .env

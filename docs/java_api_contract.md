@@ -52,13 +52,27 @@ Authorization: Bearer <accessToken>
 | DELETE | `/api/favorites/{gameCode}` | 取消收藏 |
 | POST | `/api/games/{gameCode}/ratings` | 新增或更新1～10分评分 |
 | GET | `/api/behaviors?limit=20` | 最近行为 |
+| POST | `/api/behaviors/views` | 显式记录一次游戏浏览 |
 | GET | `/api/recommendations?limit=10` | 可解释个性化推荐 |
+| GET | `/api/agent/status` | 游戏顾问 Provider 状态 |
+| POST | `/api/agent/chat` | 创建或继续游戏顾问会话 |
+| GET | `/api/agent/conversations/{id}/messages` | 当前用户的顾问消息记录 |
 
 评分请求示例：
 
 ```json
 {"score":9.5}
 ```
+
+游戏详情 GET 接口保持只读。只有前端确认用户实际查看详情时，才调用 `/api/behaviors/views`，避免预加载或爬虫污染推荐数据。
+
+顾问请求示例：
+
+```json
+{"conversationId":1,"message":"推荐几款适合周末玩的 RPG"}
+```
+
+首次请求省略 `conversationId`；响应通过 `provider` 和 `aiGenerated` 明确区分本地规则与真实 DeepSeek Agent。
 
 ## 管理员接口
 
