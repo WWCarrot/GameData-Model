@@ -64,6 +64,21 @@ npm run build
 
 Testcontainers 用例会在 Docker 可用时验证真实 MySQL/Redis；未安装 Docker 时自动跳过，不影响 H2 测试。
 
+## V1 验证状态与已知限制
+
+以下为 2026-09-19 的本地验收结果，用于区分“已经验证”和“代码中具备但尚未真实联调”：
+
+| 项目 | 当前状态 | 说明 |
+| --- | --- | --- |
+| H2 核心流程与权限 | 已验证 | `mvn -o test` 共执行 27 个测试，0 个失败；覆盖查询、注册登录、收藏评分、行为、推荐、管理权限和用户数据/会话隔离。 |
+| local 游戏顾问 | 已验证 | 集成测试确认返回 `local-rule-engine` 且 `aiGenerated=false`，它是本地规则结果，不是真实模型回答。 |
+| DeepSeek Provider | 模拟验证 | 使用本地模拟 HTTP 响应验证了成功 Tool Calling、HTTP 错误、非法工具调用和空回答；没有调用真实 DeepSeek 服务。 |
+| MySQL 与 Redis | 本机未验证 | 已有 Testcontainers 用例，但本次环境没有 Docker，因此 1 个容器测试被跳过；H2 通过不代表 MySQL 已通过。 |
+| Actuator 与 Prometheus | 仅接口可用 | 项目暴露健康检查和 Prometheus 指标端点，没有部署独立的 Prometheus/Grafana 监控平台。 |
+| Docker Compose 与 CI | 配置已提供 | 仓库包含部署编排和 GitHub Actions 工作流，不等同于已经完成生产环境部署。 |
+
+V1 默认使用内存 H2，应用停止后本地业务数据会丢失；游戏目录来自 60 条 JSON 种子数据，不是实时 Steam 数据。启用 MySQL/Redis、真实 DeepSeek 或外部监控前，需要分别完成对应环境联调。
+
 ## A 盘依赖与缓存
 
 本项目已固定使用项目本地缓存：
